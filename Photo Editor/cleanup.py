@@ -8,7 +8,7 @@ frame. Reasons:
   eyes       someone's eyes closed, where the kept frame has them open
   exposure   far too dark or too bright to save
   nopeople   nobody in it, in a shoot that's nearly all people
-Never suggested: Best Of picks, photos you edited by hand, photos with a note,
+Never suggested: Best Of picks, photos you edited by hand,
 photos already set aside, and photos you chose to keep in an earlier review.
 
 Saved with the client (store.py documents, in .studio/studio.db):
@@ -58,11 +58,10 @@ def scan(S, shoot, tick=None):
 
     best = set(shoot.store.get("best.json", []))
     hand = set(shoot.store.get("changed.json", {}))
-    notes = set(shoot.store.get("notes.json", {}))
     aside = set(shoot.store.get("aside.json", {}))
     old = shoot.store.get("cleanup.json", {})
     kept = set(old.get("kept", []))
-    skip = best | hand | notes | aside | kept
+    skip = best | hand | aside | kept
 
     tiny = {}
     people = {}

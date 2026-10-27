@@ -2,20 +2,15 @@
 without editing database files by hand.
 
   python3 studio_cli.py clients
-  python3 studio_cli.py notes  "<client>"                   open notes (add --all for answered ones too)
-  python3 studio_cli.py reply  "<client>" <photo> "<text>"  answer a note and mark it done (--open keeps it open)
-  python3 studio_cli.py edits  "<client>" <photo>           a photo's settings (JSON)
-  python3 studio_cli.py set-edits "<client>" <photo> '<json>'   replace a photo's settings
-  python3 studio_cli.py preview "<client>" <photo>          path of its preview image, to look at
-  python3 studio_cli.py best   "<client>" <photo> on|off
-  python3 studio_cli.py restore "<client>"                 list the client's daily backups
-  python3 studio_cli.py restore "<client>" <date|file>     put one back (quit Photo Studio first;
-                                                           the current data is kept as before-restore-….db)
+  python3 studio_cli.py edits     "<client>" <photo>           a photo's settings (JSON)
+  python3 studio_cli.py set-edits "<client>" <photo> '<json>'  replace a photo's settings
+  python3 studio_cli.py preview   "<client>" <photo>           path of its preview image
+  python3 studio_cli.py best      "<client>" <photo> on|off
+  python3 studio_cli.py restore   "<client>"                   list the client's daily backups
+  python3 studio_cli.py restore   "<client>" <date|file>       put one back (quit Photo Studio first;
+                                                               the current data is kept as before-restore-….db)
 
-<client> is the folder name under Clients/ (a unique start is enough). Uses the
-running server when it's up (open pages update at once); otherwise writes the
-client's database directly. Both are safe while Photo Studio is open
-(restore is the exception: it needs Photo Studio closed).
+<client> is the folder name under Clients/ (a unique start is enough).
 """
 import json
 import os
@@ -39,16 +34,6 @@ def client_dir(name):
     if len(hits) != 1:
         sys.exit(f"No single client matches {name!r}. Clients: " + "; ".join(names))
     return hits[0], os.path.join(CLIENTS, hits[0])
-
-
-def server_post(path, body):
-    """POST to the running server, or None if it isn't running."""
-    try:
-        req = urllib.request.Request(URL + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
-    except (urllib.error.URLError, ConnectionError):
-        return None
 
 
 def server_running():
@@ -104,24 +89,7 @@ def main(argv):
     if cmd == "restore":
         return restore(name, root, argv[2] if len(argv) > 2 else None)
     st = store.open_store(os.path.join(root, ".studio"))
-    if cmd == "notes":
-        notes = st.get("notes.json", {})
-        shown = {k: v for k, v in sorted(notes.items()) if "--all" in argv or not v.get("done")}
-        print(json.dumps(shown, indent=1) if shown else "No open notes.")
-    elif cmd == "reply":
-        photo, text = argv[2], argv[3]
-        done = "--open" not in argv
-        if photo not in st.get("notes.json", {}):
-            sys.exit(f"No note on {photo}")
-        r = server_post("/api/notes/reply", {"client": name, "name": photo, "reply": text, "done": done})
-        if r is None:
-            def change(notes):
-                notes[photo] = {**notes[photo], "reply": text.strip()[:500], **({"done": True} if done else {})}
-                if not done:
-                    notes[photo].pop("done", None)
-            st.update("notes.json", {}, change)
-        print("Answered" + (" (left open)" if not done else "") + f": {photo}")
-    elif cmd == "edits":
+    if cmd == "edits":
         print(json.dumps(st.get("edits.json", {}).get(argv[2], {}), indent=1, sort_keys=True))
     elif cmd == "set-edits":
         photo, value = argv[2], json.loads(argv[3])

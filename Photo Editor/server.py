@@ -585,7 +585,6 @@ class Shoot:
             groups = self.store.get("groups.json", {})
             flags = self.store.get("flags.json", {})
             caps = self.store.get("blurcaps.json", {})
-            notes = self.store.get("notes.json", {})
             aside = self.store.get("aside.json", {})
             sig = set(self.store.get("signature.json", []))
             items = [{"n": k, "t": times[k]} for k in keys]
@@ -601,8 +600,6 @@ class Shoot:
                 p["flag"] = flags.get(p["n"], "")
                 if p["n"] in caps:
                     p["blurcap"] = caps[p["n"]]
-                if p["n"] in notes:
-                    p["note"] = notes[p["n"]]
                 if p["n"] in aside:
                     p["aside"] = True
                 if p["n"] in sig:
@@ -648,38 +645,6 @@ class Shoot:
                     g.pop(k, None)
                 self.by_key[k]["group"] = v
             self.store.put("groups.json", g)
-
-    def set_note(self, key, text):
-        """A note on one photo."""
-        text = (text or "").strip()[:500]
-
-        def change(notes):
-            if text:
-                old = notes.get(key, {})
-                notes[key] = {"text": text, "when": time.strftime("%Y-%m-%d %H:%M")}
-                if old.get("text") == text:   # unchanged: keep existing reply
-                    notes[key] = old
-            else:
-                notes.pop(key, None)
-        with self.lock:
-            notes = self.store.update("notes.json", {}, change)
-            self.by_key[key]["note"] = notes.get(key)
-            if not notes.get(key):
-                self.by_key[key].pop("note", None)
-            return notes.get(key)
-
-    def note_reply(self, key, reply, done=True):
-        """Answer a note (studio_cli.py reply)."""
-        def change(notes):
-            if key in notes:
-                notes[key] = {**notes[key], "reply": (reply or "").strip()[:500], **({"done": True} if done else {})}
-                if not done:
-                    notes[key].pop("done", None)
-        with self.lock:
-            notes = self.store.update("notes.json", {}, change)
-            if key in self.by_key and notes.get(key):
-                self.by_key[key]["note"] = notes[key]
-            return notes.get(key)
 
     # --- previews, outlines, thumbnails -----------------------------------
     def preview(self, key):
@@ -780,7 +745,6 @@ def list_clients():
                         "flagged": len(st.get("flags.json", {})),
                         "edited": len(st.get("edits.json", {})),
                         "grouped": len(groups), "groups": counts,
-                        "notes": sum(1 for v in st.get("notes.json", {}).values() if not v.get("done")),
                         "blurlimited": (lambda e, caps: sum(1 for k, cap in caps.items() if e.get(k, {}).get("blur", 0) > cap))(
                             st.get("edits.json", {}), st.get("blurcaps.json", {})),
                         "people": len(st.get("people.json", {}).get("people", [])),
@@ -1466,7 +1430,7 @@ WATCH_EVERY = 2.0   # seconds
 # The saved documents the page reacts to (named as the old files were, so the
 # page's "studio" event is unchanged). Changes are seen through the store's
 # revision numbers, which every save bumps.
-STUDIO_FILES = ("edits.json", "best.json", "groups.json", "flags.json", "notes.json", "names.json", "aside.json", "cleanup.json", "signature.json",
+STUDIO_FILES = ("edits.json", "best.json", "groups.json", "flags.json", "names.json", "aside.json", "cleanup.json", "signature.json",
                 "people.json", "prepared.json", "client.json")
 
 
@@ -2114,17 +2078,6 @@ class Handler(BaseHTTPRequestHandler):
                     if k in s.by_key:
                         taste.log(s, "aside" if body.get("on") else "bring_back", k)
                 self.send(200, cleanup.set_aside(sys.modules[__name__], s, body.get("names", []), bool(body.get("on")), body.get("reasons")))
-            elif path == "/api/notes/reply":
-                # {"client"?, "name", "reply", "done"?}: answering a note (studio_cli.py)
-                t = get_shoot(body["client"]) if body.get("client") else s
-                if not t or body.get("name") not in t.by_key:
-                    return self.send(404, {"error": "not found"})
-                self.send(200, {"note": t.note_reply(body["name"], body.get("reply"), body.get("done", True))})
-            elif path == "/api/notes":
-                key = body.get("name")
-                if key not in s.by_key:
-                    return self.send(404, {"error": "not found"})
-                self.send(200, {"note": s.set_note(key, body.get("text"))})
             elif path == "/api/groups":
                 s.set_groups(body.get("items", {}))
                 self.send(200, {"ok": True})
