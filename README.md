@@ -21,7 +21,7 @@ Requires Xcode Command Line Tools (`xcode-select --install`).
 
 ```zsh
 desktop/build.sh
-open "Photo Studio.app"
+open "desktop/build/Photo Studio.app"
 ```
 
 To build the standalone `.dmg`:
@@ -30,8 +30,11 @@ To build the standalone `.dmg`:
 desktop/package.sh
 ```
 
-## Guides
+## Project layout
 
-- [How to use Photo Studio.txt](How%20to%20use%20Photo%20Studio.txt)
-- [Photo Editor/README.md](Photo%20Editor/README.md)
-- [desktop/README.md](desktop/README.md)
+- `app/` — Python backend (`server.py`, `render.py`, `prepare.py`, `segments.py`, `people.py`, `cleanup.py`, `delivery.py`, `taste.py`, `store.py`, `extras.py`, `paths.py`, `studio_cli.py`)
+  - `app/web/` — Browser frontend (`editor.html`, `editor.css`, `app.js`, `ui.js`, `render.js`, `render-worker.js`)
+  - `app/swift/` — Apple Vision & Core ML tools (`vision-mask`, `segments`, `landmarks`, `faces`, `eyes`, `depth`, `scene`, `aesthetics`)
+  - `app/checks/` — Automated tests and parity checks (`app/checks/check.sh`)
+  - `app/tools/` — Design token generators (`palette.py`, `springs.py`)
+- `desktop/` — Native macOS app wrapper (`PhotoStudio.swift`), dev builder (`build.sh`), and standalone `.dmg` packager (`package.sh`)

@@ -12,7 +12,7 @@ set -e
 cd "$(dirname "$0")"
 HERE="$(pwd)"
 ROOT="$(cd .. && pwd)"
-ENGINE_SRC="$ROOT/Photo Editor"
+ENGINE_SRC="$ROOT/app"
 VENDOR="$HERE/vendor"
 DIST="$HERE/dist"
 APP="$DIST/Photo Studio.app"
@@ -53,12 +53,12 @@ find "$RES/python" -path "*/site-packages/*/tests" -type d -prune -exec rm -rf {
 # 4. The engine: code, page, Swift tools (built fresh) and the two built-in models.
 E="$RES/engine"
 mkdir -p "$E/bin" "$E/models"
-cp "$ENGINE_SRC"/*.py "$ENGINE_SRC/editor.html" "$E/" && cp "$HERE/fine-edges.lock" "$E/"
+cp "$ENGINE_SRC"/*.py "$E/" && cp "$HERE/fine-edges.lock" "$E/"
 cp -R "$ENGINE_SRC/web" "$E/web"
 for t in vision-mask eyes faces segments landmarks depth scene; do
-  swiftc -O "$ENGINE_SRC/$t.swift" -o "$E/bin/$t" -target arm64-apple-macos14
+  swiftc -O "$ENGINE_SRC/swift/$t.swift" -o "$E/bin/$t" -target arm64-apple-macos14
 done
-swiftc -O -parse-as-library "$ENGINE_SRC/aesthetics.swift" -o "$E/bin/aesthetics" -target arm64-apple-macos26
+swiftc -O -parse-as-library "$ENGINE_SRC/swift/aesthetics.swift" -o "$E/bin/aesthetics" -target arm64-apple-macos26
 for m in DepthAnythingV2SmallF16 DETRResnet50SemanticSegmentationF16INT8; do
   [ -d "$ENGINE_SRC/models/$m.mlmodelc" ] || { echo "Missing compiled model $m.mlmodelc (run Photo Studio once from the repo)"; exit 1; }
   cp -R "$ENGINE_SRC/models/$m.mlmodelc" "$E/models/"

@@ -875,11 +875,11 @@ CODE_SETTLE = 1.5   # wait for a burst of saves to finish
 
 
 def code_files():
-    out = {os.path.join(APP, "editor.html"): "page"}
+    out = {}
     for f in os.listdir(os.path.join(APP, "web")):
         if f.endswith(".css"):
             out[os.path.join(APP, "web", f)] = "css"
-        elif f.endswith(".js"):
+        elif f.endswith((".js", ".html")):
             out[os.path.join(APP, "web", f)] = "page"
     for f in os.listdir(APP):
         if f.endswith(".py"):
@@ -1278,7 +1278,7 @@ class Handler(BaseHTTPRequestHandler):
         s = current["shoot"]
         try:
             if path in ("/", "/index.html"):
-                self.send_file(os.path.join(APP, "editor.html"), "text/html; charset=utf-8", cache=False)
+                self.send_file(os.path.join(APP, "web", "editor.html"), "text/html; charset=utf-8", cache=False)
             elif path.startswith("/web/") and path.count("/") == 2:
                 f = os.path.join(APP, "web", path[5:])
                 kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}.get(os.path.splitext(f)[1])

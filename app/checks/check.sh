@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Photo Studio checks. Run after changing the editor or the edit math:
-#   Photo Editor/checks/check.sh
+#   app/checks/check.sh
 # 1. Syntax: catches mistakes (like two helpers with the same name) that
 #    would stop the editor page from loading.
 # 2. Preview vs export: the live preview and full-size exports must match.

@@ -2,7 +2,7 @@
 it out from its own location, so the same code runs from the repo or from
 inside Photo Studio.app.
 
-  ENGINE    this code (the repo's Photo Editor folder, or the app's Resources/engine)
+  ENGINE    this code (the repo's app folder, or the app's Resources/engine)
   DATA      your work: ~/Pictures/Photo Studio (or $PHOTO_STUDIO_DATA)
               Clients/<client>/   Originals, Exports, .studio (studio.db + cache)
               taste.json          what Photo Studio has learned from your choices

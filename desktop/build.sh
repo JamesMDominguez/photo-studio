@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Builds "Photo Studio.app" next to the Photo Editor folder (no Xcode needed:
+# Builds "Photo Studio.app" in desktop/build/ (no Xcode needed:
 # the Command Line Tools' swiftc is enough).
 #   desktop/build.sh
-# The app runs the code in ../Photo Editor (see PhotoStudio.swift), so it
+# The app runs the code in ../../app (see PhotoStudio.swift), so it
 # stays up to date as the code changes; rebuild only when this folder changes.
 set -e
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
-APP="$ROOT/Photo Studio.app"
 BUILD="$(pwd)/build"
+APP="$BUILD/Photo Studio.app"
 VERSION="$(git -C "$ROOT" log -1 --format=%cd --date=format:%Y.%m.%d 2>/dev/null || echo 1.0)"
 
 rm -rf "$BUILD" && mkdir -p "$BUILD"

@@ -77,7 +77,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         if let s = Bundle.main.object(forInfoDictionaryKey: "PhotoStudioCodeDir") as? String, !s.isEmpty {
             return URL(fileURLWithPath: (s as NSString).expandingTildeInPath)
         }
-        return Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("Photo Editor")
+        let dir = Bundle.main.bundleURL.deletingLastPathComponent()
+        let repoRoot = dir.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("app")
+        if FileManager.default.fileExists(atPath: repoRoot.appendingPathComponent("server.py").path) {
+            return repoRoot
+        }
+        return dir.appendingPathComponent("app")
     }
 
     var logURL: URL {
