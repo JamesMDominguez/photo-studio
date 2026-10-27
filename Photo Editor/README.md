@@ -11,7 +11,8 @@ For using the app, see "How to use Photo Studio.txt" one folder up.
 - `people.py`: who's who across a shoot.
 - `editor.html` + `web/`: the editor page.
   - `web/render.js`: the live preview's math. It must match `render()` in `render.py`.
-  - `web/app.js`: everything else on the page.
+  - `web/ui.js`: reusable UI primitives (snackbar, M3 Expressive shapes, springs, loaders, custom sliders, dialogs).
+  - `web/app.js`: pages, editing, masks, people, and live updates.
   - `web/editor.css`: styles.
 - `*.swift` → `bin/`: small tools using Apple's on-device Vision and Core ML (built by "Start Photo Studio.command").
 - `models/`: Apple's Depth Anything V2 and DETR models (downloaded, not in git).
