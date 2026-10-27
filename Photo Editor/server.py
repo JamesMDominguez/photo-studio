@@ -40,15 +40,12 @@ import taste
 APP = paths.ENGINE                 # this code (see paths.py for where everything lives)
 CLIENTS = paths.CLIENTS            # ~/Pictures/Photo Studio/Clients
 VISION = os.path.join(paths.BIN, "vision-mask")
-EYES = os.path.join(paths.BIN, "eyes")
-AESTHETICS = os.path.join(paths.BIN, "aesthetics")
 SETTINGS_FILE = paths.LAST_OPEN    # which client was open last
 PORT = int(os.environ.get("PHOTO_STUDIO_PORT") or 8771)   # another port only for tests
 PREVIEW = 1400   # long side of the editing preview, in pixels
 THUMB = 320      # long side of the photo-list thumbnails
 CARD = 800       # long side of the client cards' cover photos
 SCENE_GAP = 45   # seconds without a shot that start a new scene
-BURST_GAP = 6    # seconds between frames that still count as one burst
 STRIP = 256      # rows processed at a time during export, to keep memory low
 PHOTO_EXT = (".jpg", ".jpeg")
 UPLOAD_MAX = 300 * 1024 * 1024   # one dropped photo, at most
@@ -234,6 +231,75 @@ class Shoot:
                 self.by_key[k]["group"] = v
             self.store.put("groups.json", g)
 
+    def update_edits(self, items):
+        with self.lock, self.store.tx():   # one transaction: no lost updates from other writers
+            e = self.edits()
+            before = {k: e.get(k) for k in items}
+            for key, st in items.items():
+                if key not in self.by_key:
+                    continue
+                clean = {k: int(v) for k, v in (st or {}).items()
+                         if isinstance(v, (int, float)) and not isinstance(v, bool) and int(v) != 0}
+                masks = clean_masks((st or {}).get("masks"))
+                if masks:
+                    clean["masks"] = masks
+                if clean:
+                    e[key] = clean
+                else:
+                    e.pop(key, None)
+            self.save_edits(e)
+            # When each photo last changed (Home: out-of-date exports, Continue).
+            now = time.time()
+            moved = {k: now for k in items if k in self.by_key and e.get(k) != before.get(k)}
+            if moved:
+                changed = self.store.get("changed.json", {})
+                changed.update(moved)
+                self.store.put("changed.json", changed)
+        return {"ok": True, "count": len(e)}
+
+    def set_signature(self, names, on):
+        with self.lock:
+            sig = set(self.store.get("signature.json", []))
+            for k in names:
+                if k in self.by_key:
+                    (sig.add if on else sig.discard)(k)
+                    taste.log(self, "signature_add" if on else "signature_remove", k)
+            self.store.put("signature.json", sorted(sig))
+        self.refresh()
+        return {"count": len(sig)}
+
+    def update_meta(self, body):
+        """Update client.json (due date, cover photo, delivered flag); returns error string or None."""
+        meta = self.store.get("client.json", {})
+        if "due" in body:
+            due = str(body["due"] or "")
+            if due and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due):
+                return "bad date"
+            if due:
+                meta["due"] = due
+            else:
+                meta.pop("due", None)
+        if "cover" in body:
+            if body["cover"] and body["cover"] not in self.by_key:
+                return "no such photo"
+            if body["cover"]:
+                meta["cover"] = body["cover"]
+            else:
+                meta.pop("cover", None)
+        if "delivered" in body:
+            if body["delivered"]:
+                meta["delivered"] = time.strftime("%Y-%m-%d")
+            else:
+                meta.pop("delivered", None)
+        self.store.put("client.json", meta)
+        return None
+
+    def mask_persons(self, key):
+        faces = self.store.get("people.json", {}).get("faces", {}).get(key, [])
+        info = people.names(self)
+        pids = sorted({pid for _, pid in faces if pid})
+        return [{"pid": pid, "name": info.get(pid, {}).get("name") or f"Person {pid[1:]}"} for pid in pids]
+
     # --- previews, outlines, thumbnails -----------------------------------
     def preview(self, key):
         out = os.path.join(self.cache("previews"), self.cache_name(key))
@@ -403,9 +469,7 @@ def safe_folder_name(name):
 # Prepare: scenes, starting edits, auto-crop, and Best Of suggestions (see prepare.py).
 
 import prepare as prep_mod
-from prepare import (EYES_OK, LOOKS_BETTER, PICK_SHARE, RECIPES, analyse,
-                     auto_crop, eye_score, haze_fix, lighting, photo_scores,
-                     prepared_photos)
+from prepare import auto_crop, prepared_photos
 
 prep_state = {"running": False, "shoot": None, "phase": "", "done": 0, "total": 0, "error": None, "summary": None}
 prep_lock = threading.Lock()
@@ -420,7 +484,7 @@ def prepare(shoot, redo_picks=False):
         with prep_lock:
             prep_state["done"] += 1
 
-    return prep_mod.run(sys.modules[__name__], shoot, redo_picks, phase, tick)
+    return prep_mod.run(shoot, redo_picks, phase, tick, get_shoot=get_shoot)
 
 
 def prepare_worker(shoot, redo_picks):
@@ -464,7 +528,7 @@ def cleanup_worker(shoot):
             last[0] = time.time()
             events.send("cleanup", client=shoot.name)
     try:
-        cleanup.scan(sys.modules[__name__], shoot, tick)
+        cleanup.scan(shoot, tick)
         with cleanup_lock:
             cleanup_state.update(phase="Done")
     except Exception as e:
@@ -490,7 +554,7 @@ def deliver_worker(shoot, kind):
             last[0] = time.time()
             events.send("deliver", client=shoot.name)
     try:
-        res = delivery.run(sys.modules[__name__], shoot, kind, tick)
+        res = delivery.run(shoot, kind, export_one, tick)
         with deliver_lock:
             deliver_state.update(result=res)
     except Exception as e:
@@ -998,6 +1062,157 @@ def face_crop(shoot, key, box, size=96):
     return buf.getvalue()
 
 
+def deliver_status(s):
+    with deliver_lock:
+        st = dict(deliver_state)
+    if s:
+        st["settings"] = delivery.settings(s)
+        st["best"] = sum(1 for p in s.photos if p.get("best") and not p.get("aside"))
+        st["signature"] = sum(1 for p in s.photos if p.get("sig") and not p.get("aside"))
+    return st
+
+
+def cleanup_status(s):
+    with cleanup_lock:
+        st = dict(cleanup_state)
+    return dict(st, **cleanup.suggestions(s)) if s else st
+
+
+def prepare_status():
+    with prep_lock:
+        return dict(prep_state)
+
+
+def export_status():
+    with export_lock:
+        return dict(export_state, queued=export_q.qsize())
+
+
+def queue_exports(s, names):
+    keys = [k for k in names if k in s.by_key]
+    with export_lock:
+        if export_q.qsize() == 0 and export_state["current"] is None:
+            export_state.update(total=0, done=0, errors=[])
+        export_state["total"] += len(keys)
+        export_state["folder"] = s.exports
+    for k in keys:
+        export_q.put((s, k))
+    events.send("export", client=s.name)
+    return {"ok": True, "queued": len(keys)}
+
+
+def api_new_client(s, body):
+    name = safe_folder_name(body.get("name", ""))
+    if not name:
+        return 400, {"error": "Please enter a name"}
+    folder = os.path.join(CLIENTS, name)
+    if os.path.exists(folder):
+        return 400, {"error": "A client with that name already exists"}
+    os.makedirs(os.path.join(folder, "Originals"))
+    open_shoot(name)
+    subprocess.run(["open", os.path.join(folder, "Originals")])
+    return {"ok": True, "name": name}
+
+
+def api_client_meta(s, body):
+    t = get_shoot(body.get("name"))
+    if not t:
+        return 404, {"error": "no such client"}
+    err = t.update_meta(body)
+    return (400, {"error": err}) if err else {"ok": True}
+
+
+def api_reveal_client(s, body):
+    if not s:
+        return 400, {"error": "No client open"}
+    subprocess.run(["open", s.exports if body.get("what") == "exports" and os.path.isdir(s.exports) else s.originals])
+    return {"ok": True}
+
+
+def api_reveal_folder(s, body):
+    full = client_path(str(body.get("path", "")))
+    if not full or not os.path.exists(full):
+        return 404, {"error": "not found"}
+    subprocess.run(["open", "-R", full] if os.path.isfile(full) else ["open", full])
+    return {"ok": True}
+
+
+def api_people_set(s, body):
+    t = get_shoot(body["client"]) if body.get("client") else s
+    if not t:
+        return 404, {"error": "no such client"}
+    people.set_name(t, str(body.get("id", "")), body.get("name"), body.get("role"))
+    return people.summary(t)
+
+
+def api_people_apply(s, body):
+    sug = people.summary(s).get("suggest", {})
+    items = {k: g for k, g in sug.items()
+             if k in s.by_key and (body.get("replace") or not s.by_key[k]["group"])}
+    s.set_groups(items)
+    return {"ok": True, "count": len(items)}
+
+
+def api_cleanup_keep(s, body):
+    names = [k for k in body.get("names", []) if k in s.by_key]
+    for k in names:
+        taste.log(s, "keep", k)
+    return cleanup.keep(s, names)
+
+
+def api_aside(s, body):
+    on = bool(body.get("on"))
+    for k in body.get("names", []):
+        if k in s.by_key:
+            taste.log(s, "aside" if on else "bring_back", k)
+    return cleanup.set_aside(s, body.get("names", []), on, body.get("reasons"))
+
+
+GET_ROUTES = {
+    "/api/taste":        lambda s, q: taste.describe(),
+    "/api/deliver":      lambda s, q: deliver_status(s),
+    "/api/extras":       lambda s, q: extras.status(),
+    "/api/version":      lambda s, q: code_version(),
+    "/api/clients":      lambda s, q: {"clients": list_clients(), "current": s.name if s else None},
+    "/api/photos":       lambda s, q: {"photos": s.refresh(), "client": s.name} if s else {"photos": [], "client": None},
+    "/api/edits":        lambda s, q: s.edits() if s else {},
+    "/api/cleanup":      lambda s, q: cleanup_status(s),
+    "/api/prepare":      lambda s, q: prepare_status(),
+    "/api/export":       lambda s, q: export_status(),
+    "/api/people":       lambda s, q: (lambda t: people.summary(t) if t else {"ready": False})(get_shoot(q.get("client")) if "client" in q else s),
+    "/api/folders/tree": lambda s, q: {"folders": folder_tree(CLIENTS)},
+    "/api/folders":      lambda s, q: folder_listing(q.get("path", "")) or (404, {"error": "not found"}),
+}
+
+POST_ROUTES = {
+    "/api/clients/new":    api_new_client,
+    "/api/clients/meta":   api_client_meta,
+    "/api/clients/open":   lambda s, b: (open_shoot(b.get("name", "")), {"ok": True})[1],
+    "/api/clients/reveal": api_reveal_client,
+    "/api/folders/reveal": api_reveal_folder,
+    "/api/taste":          lambda s, b: (taste.set_on(b.get("on", True)), taste.describe())[1],
+    "/api/taste/learn":    lambda s, b: (taste.learn(get_shoot), taste.describe())[1],
+    "/api/taste/forget":   lambda s, b: (taste.forget(), taste.describe())[1],
+    "/api/extras/install": lambda s, b: {"ok": extras.install(on_done=segments.reset_matte)},
+    "/api/people":         api_people_set,
+}
+
+SHOOT_POST_ROUTES = {
+    "/api/prepare":          lambda s, b: {"ok": start_prepare(s, bool(b.get("redo_picks")))},
+    "/api/edits":            lambda s, b: s.update_edits(b.get("items", {})),
+    "/api/best":             lambda s, b: s.set_best(b.get("name"), bool(b.get("best"))) if b.get("name") in s.by_key else (404, {"error": "not found"}),
+    "/api/cleanup":          lambda s, b: {"ok": start_cleanup(s)},
+    "/api/deliver":          lambda s, b: {"ok": start_deliver(s, "signature" if b.get("kind") == "signature" else "best")},
+    "/api/deliver/settings": lambda s, b: delivery.save_settings(s, b),
+    "/api/signature":        lambda s, b: s.set_signature(b.get("names", []), bool(b.get("on"))),
+    "/api/cleanup/keep":     api_cleanup_keep,
+    "/api/aside":            api_aside,
+    "/api/groups":           lambda s, b: (s.set_groups(b.get("items", {})), {"ok": True})[1],
+    "/api/people/apply":     api_people_apply,
+    "/api/export":           lambda s, b: queue_exports(s, b.get("names", [])),
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -1013,6 +1228,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "max-age=86400" if cache else "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def send_result(self, res):
+        if isinstance(res, tuple):
+            self.send(res[0], res[1])
+        else:
+            self.send(200, res)
 
     def stream_events(self):
         """GET /api/events: one long response, a message per event (SSE)."""
@@ -1053,87 +1274,34 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
-        query = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+        query = {k: v[0] for k, v in parse_qs(urlsplit(self.path, allow_fragments=False).query, keep_blank_values=True).items()}
         s = current["shoot"]
         try:
             if path in ("/", "/index.html"):
                 self.send_file(os.path.join(APP, "editor.html"), "text/html; charset=utf-8", cache=False)
             elif path.startswith("/web/") and path.count("/") == 2:
-                # The editor's own files: editor.css, render.js, app.js
                 f = os.path.join(APP, "web", path[5:])
                 kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}.get(os.path.splitext(f)[1])
-                if kind and os.path.isfile(f):
-                    self.send_file(f, kind, cache=False)
-                else:
-                    self.send(404, {"error": "not found"})
+                self.send_file(f, kind, cache=False) if kind and os.path.isfile(f) else self.send(404, {"error": "not found"})
             elif path == "/api/events":
                 return self.stream_events()
+            elif path in GET_ROUTES:
+                self.send_result(GET_ROUTES[path](s, query))
             elif path.startswith("/api/photoinfo/"):
-                key = unquote(path[len("/api/photoinfo/"):])
-                if not s or key not in s.by_key:
-                    return self.send(404, {"error": "not found"})
-                self.send(200, cleanup.photo_info(sys.modules[__name__], s, key))
-            elif path == "/api/taste":
-                self.send(200, taste.describe(sys.modules[__name__]))
-            elif path == "/api/deliver":
-                with deliver_lock:
-                    st = dict(deliver_state)
-                if s:
-                    st["settings"] = delivery.settings(sys.modules[__name__], s)
-                    st["best"] = sum(1 for p in s.photos if p.get("best") and not p.get("aside"))
-                    st["signature"] = sum(1 for p in s.photos if p.get("sig") and not p.get("aside"))
-                self.send(200, st)
-            elif path == "/api/extras":
-                self.send(200, extras.status())
-            elif path == "/api/version":
-                self.send(200, code_version())
-            elif path == "/api/clients":
-                self.send(200, {"clients": list_clients(), "current": s.name if s else None})
-            elif path == "/api/photos":
-                if not s:
-                    return self.send(200, {"photos": [], "client": None})
-                self.send(200, {"photos": s.refresh(), "client": s.name})
-            elif path == "/api/edits":
-                self.send(200, s.edits() if s else {})
-            elif path == "/api/cleanup":
-                with cleanup_lock:
-                    st = dict(cleanup_state)
-                self.send(200, dict(st, **cleanup.suggestions(sys.modules[__name__], s)) if s else st)
-            elif path == "/api/prepare":
-                with prep_lock:
-                    self.send(200, dict(prep_state))
-            elif path == "/api/export":
-                with export_lock:
-                    self.send(200, dict(export_state, queued=export_q.qsize()))
-            elif path == "/api/people":
-                t = get_shoot(query.get("client")) if "client" in query else s
-                self.send(200, people.summary(t) if t else {"ready": False})
-            elif path == "/api/folders/tree":
-                self.send(200, {"folders": folder_tree(CLIENTS)})
-            elif path == "/api/folders":
-                rel = unquote(self.path.split("path=", 1)[1].split("&")[0]) if "path=" in self.path else ""
-                data = folder_listing(rel)
-                self.send(200, data) if data else self.send(404, {"error": "not found"})
+                shoot, key = self.shoot_key("/api/photoinfo/")
+                self.send(200, cleanup.photo_info(shoot, key)) if key else self.send(404, {"error": "not found"})
+            elif path.startswith("/api/maskinfo/"):
+                shoot, key = self.shoot_key("/api/maskinfo/")
+                self.send(200, {"persons": shoot.mask_persons(key)}) if key else self.send(404, {"error": "not found"})
             elif path.startswith(("/file-thumb/", "/file-card/", "/file-view/")):
-                kind = path.split("/", 2)[1]   # thumb (lists), card (client covers), view (large)
+                kind = path.split("/", 2)[1]
                 f = file_image(unquote(path.split("/", 2)[2]), {"file-thumb": THUMB, "file-card": CARD}.get(kind, PREVIEW))
                 self.send_file(f, "image/jpeg") if f else self.send(404, {"error": "not found"})
             elif path.startswith("/segment/"):
-                # /segment/<subject|sky|greenery|ground|water|people|person:p3|face:eyes[:p3]|detail|lens:..>/<photo>: a mask outline (PNG)
                 name, _, key = unquote(path[len("/segment/"):]).partition("/")
                 f = mask_source_file(s, key, name) if s and key in s.by_key else None
                 kind = {".jpg": "image/jpeg", ".json": "application/json"}.get(os.path.splitext(f or "")[1], "image/png")
                 self.send_file(f, kind, cache=False) if f else self.send(404, {"error": "not found"})
-            elif path.startswith("/api/maskinfo/"):
-                # Who the Masks tab can select in this photo.
-                key = unquote(path[len("/api/maskinfo/"):])
-                if not s or key not in s.by_key:
-                    return self.send(404, {"error": "not found"})
-                faces = s.store.get("people.json", {}).get("faces", {}).get(key, [])
-                info = people.names(s)
-                pids = sorted({pid for _, pid in faces if pid})
-                self.send(200, {"persons": [{"pid": pid, "name": info.get(pid, {}).get("name") or f"Person {pid[1:]}"}
-                                            for pid in pids]})
             elif path.startswith("/face/"):
                 t = get_shoot(query.get("client")) if "client" in query else s
                 c = people.cover(t, unquote(path[len("/face/"):])) if t else None
@@ -1153,10 +1321,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif prefix == "/thumb/":
                     self.send_file(shoot.thumb(key), "image/jpeg")
                 else:
-                    aspect = "orig"
-                    if "aspect=" in self.path:
-                        aspect = unquote(self.path.split("aspect=", 1)[1].split("&")[0])
-                    c = auto_crop(shoot, key, aspect)
+                    c = auto_crop(shoot, key, query.get("aspect", "orig"))
                     self.send(200, {"crop": c} if c is not None else {"error": "no people found"})
             else:
                 self.send(404, {"error": "not found"})
@@ -1186,7 +1351,6 @@ class Handler(BaseHTTPRequestHandler):
             err = "That file is too big"
         dst = os.path.join(full, name) if full else None
         if err or os.path.exists(dst):
-            # Read and drop the body, so the connection stays usable.
             while n > 0:
                 n -= len(self.rfile.read(min(n, 1 << 20)) or b"x" * n)
             return self.send(200, {"skipped": err or "already there", "name": name}) if not err else self.send(400, {"error": err})
@@ -1218,164 +1382,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(500, {"error": str(e)})
         try:
             body = self.read_json()
-            if path == "/api/clients/new":
-                name = safe_folder_name(body.get("name", ""))
-                if not name:
-                    return self.send(400, {"error": "Please enter a name"})
-                folder = os.path.join(CLIENTS, name)
-                if os.path.exists(folder):
-                    return self.send(400, {"error": "A client with that name already exists"})
-                os.makedirs(os.path.join(folder, "Originals"))
-                open_shoot(name)
-                subprocess.run(["open", os.path.join(folder, "Originals")])
-                self.send(200, {"ok": True, "name": name})
-            elif path == "/api/clients/meta":
-                # {"name": client, "due": "YYYY-MM-DD" or "", "delivered": true/false, "cover": photo or ""}
-                t = get_shoot(body.get("name"))
-                if not t:
-                    return self.send(404, {"error": "no such client"})
-                meta = t.store.get("client.json", {})
-                if "due" in body:
-                    due = str(body["due"] or "")
-                    if due and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due):
-                        return self.send(400, {"error": "bad date"})
-                    if due:
-                        meta["due"] = due
-                    else:
-                        meta.pop("due", None)
-                if "cover" in body:   # a photo in Originals, or "" for the automatic choice
-                    if body["cover"] and body["cover"] not in t.by_key:
-                        return self.send(400, {"error": "no such photo"})
-                    if body["cover"]:
-                        meta["cover"] = body["cover"]
-                    else:
-                        meta.pop("cover", None)
-                if "delivered" in body:
-                    if body["delivered"]:
-                        meta["delivered"] = time.strftime("%Y-%m-%d")
-                    else:
-                        meta.pop("delivered", None)
-                t.store.put("client.json", meta)
-                self.send(200, {"ok": True})
-            elif path == "/api/clients/open":
-                open_shoot(body.get("name", ""))
-                self.send(200, {"ok": True})
-            elif path == "/api/clients/reveal":
+            if path in POST_ROUTES:
+                self.send_result(POST_ROUTES[path](s, body))
+            elif path in SHOOT_POST_ROUTES:
                 if not s:
                     return self.send(400, {"error": "No client open"})
-                subprocess.run(["open", s.exports if body.get("what") == "exports" and os.path.isdir(s.exports) else s.originals])
-                self.send(200, {"ok": True})
-            elif path == "/api/folders/reveal":
-                full = client_path(str(body.get("path", "")))
-                if not full or not os.path.exists(full):
-                    return self.send(404, {"error": "not found"})
-                subprocess.run(["open", "-R", full] if os.path.isfile(full) else ["open", full])
-                self.send(200, {"ok": True})
-            elif not s:
-                self.send(400, {"error": "No client open"})
-            elif path == "/api/prepare":
-                started = start_prepare(s, bool(body.get("redo_picks")))
-                self.send(200, {"ok": started})
-            elif path == "/api/edits":
-                # {"items": {"photo key": {...settings...} or null}}
-                items = body.get("items", {})
-                with s.lock, s.store.tx():   # one transaction: no lost updates from other writers
-                    e = s.edits()
-                    before = {k: e.get(k) for k in items}
-                    for key, st in items.items():
-                        if key not in s.by_key:
-                            continue
-                        clean = {k: int(v) for k, v in (st or {}).items()
-                                 if isinstance(v, (int, float)) and not isinstance(v, bool) and int(v) != 0}
-                        masks = clean_masks((st or {}).get("masks"))
-                        if masks:
-                            clean["masks"] = masks
-                        if clean:
-                            e[key] = clean
-                        else:
-                            e.pop(key, None)
-                    s.save_edits(e)
-                    # When each photo last changed (Home: out-of-date exports, Continue).
-                    now = time.time()
-                    moved = {k: now for k in items if k in s.by_key and e.get(k) != before.get(k)}
-                    if moved:
-                        changed = s.store.get("changed.json", {})
-                        changed.update(moved)
-                        s.store.put("changed.json", changed)
-                self.send(200, {"ok": True, "count": len(e)})
-            elif path == "/api/best":
-                key = body.get("name")
-                if key not in s.by_key:
-                    return self.send(404, {"error": "not found"})
-                self.send(200, s.set_best(key, bool(body.get("best"))))
-            elif path == "/api/cleanup":
-                self.send(200, {"ok": start_cleanup(s)})
-            elif path == "/api/deliver":
-                kind = "signature" if body.get("kind") == "signature" else "best"
-                self.send(200, {"ok": start_deliver(s, kind)})
-            elif path == "/api/deliver/settings":
-                self.send(200, delivery.save_settings(sys.modules[__name__], s, body))
-            elif path == "/api/signature":
-                # {"names": [...], "on": true/false}
-                with s.lock:
-                    sig = set(s.store.get("signature.json", []))
-                    for k in body.get("names", []):
-                        if k in s.by_key:
-                            (sig.add if body.get("on") else sig.discard)(k)
-                            taste.log(s, "signature_add" if body.get("on") else "signature_remove", k)
-                    s.store.put("signature.json", sorted(sig))
-                s.refresh()
-                self.send(200, {"count": len(sig)})
-            elif path == "/api/taste":
-                taste.set_on(sys.modules[__name__], body.get("on", True))
-                self.send(200, taste.describe(sys.modules[__name__]))
-            elif path == "/api/extras/install":
-                # Fine edges for Lens blur: only when the user clicks Download.
-                self.send(200, {"ok": extras.install(on_done=segments.reset_matte)})
-            elif path == "/api/taste/learn":
-                taste.learn(sys.modules[__name__])
-                self.send(200, taste.describe(sys.modules[__name__]))
-            elif path == "/api/taste/forget":
-                taste.forget(sys.modules[__name__])
-                self.send(200, taste.describe(sys.modules[__name__]))
-            elif path == "/api/cleanup/keep":
-                names = [k for k in body.get("names", []) if k in s.by_key]
-                for k in names:
-                    taste.log(s, "keep", k)
-                self.send(200, cleanup.keep(sys.modules[__name__], s, names))
-            elif path == "/api/aside":
-                # {"names": [...], "on": true/false, "reasons": [...]}
-                for k in body.get("names", []):
-                    if k in s.by_key:
-                        taste.log(s, "aside" if body.get("on") else "bring_back", k)
-                self.send(200, cleanup.set_aside(sys.modules[__name__], s, body.get("names", []), bool(body.get("on")), body.get("reasons")))
-            elif path == "/api/groups":
-                s.set_groups(body.get("items", {}))
-                self.send(200, {"ok": True})
-            elif path == "/api/people":
-                t = get_shoot(body["client"]) if body.get("client") else s
-                if not t:
-                    return self.send(404, {"error": "no such client"})
-                people.set_name(t, str(body.get("id", "")), body.get("name"), body.get("role"))
-                self.send(200, people.summary(t))
-            elif path == "/api/people/apply":
-                # Fill in suggested groups; keeps groups you set unless "replace".
-                sug = people.summary(s).get("suggest", {})
-                items = {k: g for k, g in sug.items()
-                         if k in s.by_key and (body.get("replace") or not s.by_key[k]["group"])}
-                s.set_groups(items)
-                self.send(200, {"ok": True, "count": len(items)})
-            elif path == "/api/export":
-                keys = [k for k in body.get("names", []) if k in s.by_key]
-                with export_lock:
-                    if export_q.qsize() == 0 and export_state["current"] is None:
-                        export_state.update(total=0, done=0, errors=[])
-                    export_state["total"] += len(keys)
-                    export_state["folder"] = s.exports
-                for k in keys:
-                    export_q.put((s, k))
-                events.send("export", client=s.name)
-                self.send(200, {"ok": True, "queued": len(keys)})
+                self.send_result(SHOOT_POST_ROUTES[path](s, body))
             else:
                 self.send(404, {"error": "not found"})
         except (BrokenPipeError, ConnectionResetError):

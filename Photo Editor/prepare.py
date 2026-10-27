@@ -197,15 +197,16 @@ def photo_scores(shoot, keys):
     return out
 
 
-def run(S, shoot, redo_picks=False, on_phase=None, on_tick=None):
+def run(shoot, redo_picks=False, on_phase=None, on_tick=None, get_shoot=None):
     phase = on_phase or (lambda name, total: None)
     tick = on_tick or (lambda: None)
 
     shoot.refresh()
-    try:   # what you've taught it so far, across clients
-        taste.learn(S)
-    except Exception as e:
-        print("Couldn't update what's learned:", e, flush=True)
+    if get_shoot:
+        try:   # what you've taught it so far, across clients
+            taste.learn(get_shoot)
+        except Exception as e:
+            print("Couldn't update what's learned:", e, flush=True)
     photos = list(shoot.photos)
     keys = [p["n"] for p in photos]
     # Photos added since the last Prepare (a second memory card, say).
@@ -244,7 +245,7 @@ def run(S, shoot, redo_picks=False, on_phase=None, on_tick=None):
     for sid, rows in scenes.items():
         kind = lighting(rows)
         kinds[sid] = kind
-        base = taste.starting_edits(S, kind, RECIPES[kind])   # plus your habits
+        base = taste.starting_edits(kind, RECIPES[kind])   # plus your habits
         cast = float(np.median([r["cast"] for r in rows]))
         if kind == "shade" and cast > 0.1:   # noticeably blue shade: warm more
             base["warmth"] += 8
@@ -283,7 +284,7 @@ def run(S, shoot, redo_picks=False, on_phase=None, on_tick=None):
             prev = p
         if cur:
             bursts.append(cur)
-        target = max(len(bursts), int(round(taste.keep_share(S, PICK_SHARE) * len(keys))))
+        target = max(len(bursts), int(round(taste.keep_share(PICK_SHARE) * len(keys))))
         alloc = [1] * len(bursts)
         while sum(alloc) < min(target, len(keys)):
             i = max(range(len(bursts)), key=lambda j: len(bursts[j]) / (alloc[j] + 1) if alloc[j] < len(bursts[j]) else -1)
@@ -310,7 +311,7 @@ def run(S, shoot, redo_picks=False, on_phase=None, on_tick=None):
                       and (scores.get(n) is None or scores[n] >= EYES_OK)]
             if better:
                 pick = max(better, key=looks.get)
-            mine = taste.pick_scores(S, stats, scores, looks, wider)
+            mine = taste.pick_scores(stats, scores, looks, wider)
             if mine is not None:
                 ok = [i for i, n in enumerate(wider) if scores.get(n) is None or scores[n] >= EYES_OK]
                 if ok:

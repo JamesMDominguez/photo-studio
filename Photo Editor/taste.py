@@ -17,13 +17,15 @@ What it learns from (per client, in .studio/studio.db; see store.py):
 The result is taste.json in the data folder (paths.TASTE: what's learned, and the on/off switch).
 Nothing leaves this Mac.
 """
-import paths
 import json
 import os
 import time
 
 import numpy as np
 
+import paths
+
+EYES_OK = 0.17         # eye openness below this looks closed or squinting
 EDIT_KEYS = ("exposure", "contrast", "highlights", "shadows", "blacks", "warmth", "tint",
              "vibrance", "saturation", "p_exposure", "p_warmth", "b_exposure", "b_warmth", "b_saturation")
 MIN_SHOOT = 100        # photos, for a shoot's keep share to count
@@ -40,27 +42,38 @@ SLIDER_NAMES = {"exposure": "exposure", "contrast": "contrast", "highlights": "h
 FEATURES = ("sharpness", "eyes open", "eyes closed", "photo score", "exposure off")
 
 
-def path(S):
-    return paths.TASTE
+def _read_json(path, default):
+    try:
+        with open(path) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return default
 
 
-def load(S):
-    t = S.read_json(path(S), {})
+def _write_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(data, fh, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def load():
+    t = _read_json(paths.TASTE, {})
     t.setdefault("on", True)
     return t
 
 
-def set_on(S, on):
-    t = load(S)
+def set_on(on):
+    t = load()
     t["on"] = bool(on)
-    S.write_json(path(S), t)
+    _write_json(paths.TASTE, t)
     return t
 
 
-def forget(S):
+def forget():
     """Start over: drop what's learned (your decisions stay in each client)."""
-    S.write_json(path(S), {"on": load(S)["on"], "forgot": time.strftime("%Y-%m-%d %H:%M")})
-    return load(S)
+    _write_json(paths.TASTE, {"on": load()["on"], "forgot": time.strftime("%Y-%m-%d %H:%M")})
+    return load()
 
 
 def log(shoot, kind, photo, **extra):
@@ -76,21 +89,21 @@ def decisions(shoot):
 # ---------------------------------------------------------------------------
 # Frame features, shared by learning and by Prepare
 
-def frame_features(S, stats, eyes, looks, frames):
+def frame_features(stats, eyes, looks, frames):
     """One row per frame, relative to the other frames of its moment."""
     sh = np.array([stats[n]["sharp"] for n in frames], np.float64)
     e = np.array([eyes.get(n) if eyes.get(n) is not None else np.nan for n in frames], np.float64)
     e = np.where(np.isnan(e), np.nanmedian(e) if np.isfinite(e).any() else 0.25, e)
     lk = np.array([looks.get(n, 0.0) or 0.0 for n in frames], np.float64)
     br = np.array([abs(stats[n]["mean"] - 0.5) for n in frames], np.float64)
-    return np.stack([sh / max(sh.max(), 1e-6), (e - e.mean()) / 0.05, (e < S.EYES_OK).astype(float),
+    return np.stack([sh / max(sh.max(), 1e-6), (e - e.mean()) / 0.05, (e < EYES_OK).astype(float),
                      lk - lk.mean(), br - br.mean()], 1)
 
 
-def rule_score(S, stats, eyes, frames):
+def rule_score(stats, eyes, frames):
     """Roughly how the built-in picker ranks frames (sharp, well exposed, eyes open)."""
     q = np.array([stats[n]["sharp"] - 40 * abs(stats[n]["mean"] - 0.5) for n in frames], np.float64)
-    e = np.array([1.0 if eyes.get(n) is None or eyes[n] >= S.EYES_OK else 0.0 for n in frames])
+    e = np.array([1.0 if eyes.get(n) is None or eyes[n] >= EYES_OK else 0.0 for n in frames])
     return q / max(q.max(), 1e-6) + e
 
 
@@ -121,16 +134,16 @@ def _pair_acc(score, moments):
 # ---------------------------------------------------------------------------
 # Learning
 
-def learn(S):
+def learn(get_shoot):
     """Look at every client and update taste.json."""
     import cleanup
-    t = load(S)
+    t = load()
     shares, edit_deltas, moments_data, n_decisions = [], {}, [], 0
-    for name in sorted(os.listdir(S.CLIENTS)):
-        root = os.path.join(S.CLIENTS, name)
+    for name in sorted(os.listdir(paths.CLIENTS)) if os.path.isdir(paths.CLIENTS) else []:
+        root = os.path.join(paths.CLIENTS, name)
         if name.startswith(".") or not os.path.isdir(os.path.join(root, ".studio")):
             continue
-        shoot = S.get_shoot(name)
+        shoot = get_shoot(name)
         if not shoot or not shoot.store.get("prepared.json", {}).get("done"):
             continue
         dec = decisions(shoot)
@@ -158,12 +171,12 @@ def learn(S):
         looks = shoot.store.get("aesthetics.json", {})
         if not reviewed:
             continue
-        for m in cleanup.moments(S, shoot.photos):
+        for m in cleanup.moments(shoot.photos):
             m = [n for n in m if n in stats]
             y = np.array([n in best for n in m], float)
             if len(m) < 2 or y.all() or not y.any():
                 continue
-            moments_data.append((frame_features(S, stats, eyes, looks, m), y, m, (stats, eyes)))
+            moments_data.append((frame_features(stats, eyes, looks, m), y, m, (stats, eyes)))
 
     out = {"on": t.get("on", True), "when": time.strftime("%Y-%m-%d %H:%M"), "decisions": n_decisions}
     if shares:
@@ -193,28 +206,28 @@ def learn(S):
             test = [moments_data[i] for i in f]
             w, mu, sd = _fit(np.concatenate([x for x, _, _, _ in train]), np.concatenate([y for _, y, _, _ in train]))
             acc_l.append(_pair_acc(lambda m: ((m[0] - mu) / sd) @ w, test))
-            acc_r.append(_pair_acc(lambda m: rule_score(S, m[3][0], m[3][1], m[2]), test))
+            acc_r.append(_pair_acc(lambda m: rule_score(m[3][0], m[3][1], m[2]), test))
         out["pick_test"] = {"learned": round(float(np.mean(acc_l)), 3), "built_in": round(float(np.mean(acc_r)), 3)}
         if np.mean(acc_l) >= np.mean(acc_r) + PICK_MARGIN:
             w, mu, sd = _fit(np.concatenate([x for x, _, _, _ in moments_data]), np.concatenate([y for _, y, _, _ in moments_data]))
             out["pick_model"] = {"w": w.round(4).tolist(), "mu": mu.round(4).tolist(), "sd": sd.round(4).tolist()}
-    S.write_json(path(S), out)
+    _write_json(paths.TASTE, out)
     return out
 
 
 # ---------------------------------------------------------------------------
 # Using it (Prepare)
 
-def keep_share(S, default):
-    t = load(S)
+def keep_share(default):
+    t = load()
     if t.get("on") and t.get("keep_share"):
         return min(0.4, max(0.08, t["keep_share"]))
     return default
 
 
-def starting_edits(S, kind, recipe):
+def starting_edits(kind, recipe):
     """Prepare's recipe for this light, plus your habits."""
-    t = load(S)
+    t = load()
     out = dict(recipe)
     if t.get("on"):
         for key, off in t.get("edit_habits", {}).get(kind, {}).items():
@@ -222,21 +235,21 @@ def starting_edits(S, kind, recipe):
     return out
 
 
-def pick_scores(S, stats, eyes, looks, frames):
+def pick_scores(stats, eyes, looks, frames):
     """Your learned preference among these frames, or None (use the built-in picker)."""
-    t = load(S)
+    t = load()
     m = t.get("pick_model")
     if not (t.get("on") and m):
         return None
-    X = frame_features(S, stats, eyes, looks, frames)
+    X = frame_features(stats, eyes, looks, frames)
     return ((X - np.array(m["mu"])) / np.array(m["sd"])) @ np.array(m["w"])
 
 
 # ---------------------------------------------------------------------------
 # In plain words, for the page
 
-def describe(S):
-    t = load(S)
+def describe():
+    t = load()
     lines = []
     if t.get("keep_share"):
         share = t["keep_share"]

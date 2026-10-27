@@ -26,6 +26,9 @@ from xml.sax.saxutils import escape
 
 from PIL import Image
 
+import people
+from render import clean_masks
+
 DEFAULTS = {"name": "", "full": "Full Resolution (for printing)", "web": "Web Size (for sharing)",
             "web_size": 2048, "signature": "Signature Edits", "zip": True,
             "touch": {"smooth": 35, "teeth": 35, "eyes": 15, "blur": 35}}
@@ -38,7 +41,7 @@ def default_name(client):
     return n.strip() or client
 
 
-def settings(S, shoot):
+def settings(shoot):
     meta = shoot.store.get("client.json", {})
     d = {**DEFAULTS, **meta.get("delivery", {})}
     d["touch"] = {**DEFAULTS["touch"], **meta.get("delivery", {}).get("touch", {})}
@@ -46,7 +49,7 @@ def settings(S, shoot):
     return d
 
 
-def save_settings(S, shoot, changes):
+def save_settings(shoot, changes):
     with shoot.lock:
         meta = shoot.store.get("client.json", {})
         d = meta.setdefault("delivery", {})
@@ -61,10 +64,10 @@ def save_settings(S, shoot, changes):
         if isinstance(changes.get("touch"), dict):
             d["touch"] = {k: max(0, min(100, int(v))) for k, v in changes["touch"].items() if k in DEFAULTS["touch"]}
         shoot.store.put("client.json", meta)
-    return settings(S, shoot)
+    return settings(shoot)
 
 
-def finishing(S, s, touch):
+def finishing(s, touch):
     """A photo's saved settings plus finishing touches (for Signature Edits)."""
     s = dict(s)
     if not [m for m in s.get("masks", []) if m.get("adj")]:   # your own masks win
@@ -76,13 +79,13 @@ def finishing(S, s, touch):
         if touch.get("eyes"):
             masks.append({"name": "Eyes", "parts": [{"type": "face", "region": "eyes"}], "adj": {"whiten": touch["eyes"]}})
         if masks:
-            s["masks"] = S.clean_masks(masks)
+            s["masks"] = clean_masks(masks)
     if not s.get("blur") and touch.get("blur"):   # your own Lens blur wins
         s["blur"] = touch["blur"]
     return s
 
 
-def keywords_for(S, shoot, key, names):
+def keywords_for(shoot, key, names):
     words = []
     g = shoot.by_key[key].get("group")
     if g:
@@ -91,9 +94,8 @@ def keywords_for(S, shoot, key, names):
     return words
 
 
-def people_names(S, shoot):
+def people_names(shoot):
     """{photo: [names of the people in it]}, from who's who."""
-    import people
     try:
         info = people.summary(shoot)
     except Exception:
@@ -155,10 +157,10 @@ def to_trash(path):
             os.replace(path, path + f" (old {time.strftime('%Y-%m-%d %H%M')})")
 
 
-def run(S, shoot, kind, tick=None):
+def run(shoot, kind, export_fn, tick=None):
     """Write one set ("best" or "signature"). tick(done, total) reports progress."""
     tick = tick or (lambda *a: None)
-    d = settings(S, shoot)
+    d = settings(shoot)
     shoot.refresh()
     order = sorted(shoot.photos, key=lambda p: (p["t"], p["n"]))
     if kind == "signature":
@@ -168,7 +170,7 @@ def run(S, shoot, kind, tick=None):
     if not keys:
         raise ValueError("No Signature photos marked yet" if kind == "signature" else "No Best Of photos yet")
     edits = shoot.edits()
-    names = people_names(S, shoot)
+    names = people_names(shoot)
     digits = max(3, len(str(len(keys))))
     top = os.path.join(shoot.exports, d["name"])
     work = os.path.join(shoot.exports, f".{d['name']} - {kind} (exporting)")
@@ -183,11 +185,11 @@ def run(S, shoot, kind, tick=None):
         tick(i - 1, len(keys))
         s = dict(edits.get(key, {}))
         if kind == "signature":
-            s = finishing(S, s, d["touch"])
-        words = keywords_for(S, shoot, key, names)
+            s = finishing(s, d["touch"])
+        words = keywords_for(shoot, key, names)
         fname = f"{d['name']} - {i:0{digits}d}.jpg"
         full = os.path.join(folders["full"], fname)
-        S.export_one(shoot, key, s, dst=full, keywords=words)
+        export_fn(shoot, key, s, dst=full, keywords=words)
         finder_tags(full, words)
         if "web" in folders:
             web_copy(full, os.path.join(folders["web"], fname), d["web_size"], words)

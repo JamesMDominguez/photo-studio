@@ -16,11 +16,12 @@ Saved with the client (store.py documents, in .studio/studio.db):
   cleanup.json  {"when", "photos": {photo: {"reasons", "keeper"}}, "kept": [...]}
   aside.json    {photo: {"when", "reasons"}}: set aside (hidden, never deleted)
 """
-import os
 import time
 
 import numpy as np
 from PIL import Image
+
+from prepare import BURST_GAP, EYES_OK, analyse, eye_score
 
 REASONS = {"duplicate": "Near-duplicate", "eyes": "Eyes closed", "blurry": "Blurry",
            "exposure": "Too dark or too bright", "nopeople": "No people"}
@@ -32,9 +33,9 @@ PEOPLE_MIN = 0.003    # share of the photo covered by people, below which: nobod
 PEOPLE_SHOOT = 0.8    # "nopeople" only in shoots where this share has people
 
 
-def scan(S, shoot, tick=None):
+def scan(shoot, tick=None):
     """Work out suggestions for the whole shoot; writes cleanup.json.
-    S is the server module (shared helpers); tick(done, total, what) reports progress."""
+    tick(done, total, what) reports progress."""
     tick = tick or (lambda *a: None)
     shoot.refresh()
     photos = list(shoot.photos)
@@ -43,7 +44,7 @@ def scan(S, shoot, tick=None):
     missing = [k for k in keys if k not in stats]
     for i, k in enumerate(missing):
         tick(i, len(missing), "Measuring photos")
-        stats[k] = S.analyse(shoot, k)
+        stats[k] = analyse(shoot, k)
     if missing:
         shoot.store.put("analysis.json", stats)
 
@@ -52,7 +53,7 @@ def scan(S, shoot, tick=None):
     todo = [k for k in keys if k not in eyes]
     for i in range(0, len(todo), 20):
         tick(i, len(todo), "Checking eyes")
-        got = S.eye_score(shoot, todo[i:i + 20])
+        got = eye_score(shoot, todo[i:i + 20])
         eyes.update({k: got.get(k) for k in todo[i:i + 20]})
         shoot.store.put("eyes.json", eyes)
 
@@ -79,7 +80,7 @@ def scan(S, shoot, tick=None):
                 people[k] = True   # can't tell: don't suggest it for this
         return people[k]
 
-    bursts = moments(S, photos)
+    bursts = moments(photos)
     scene = {p["n"]: p["scene"] for p in photos}
     sharp_by_scene = {}
     for p in photos:
@@ -105,7 +106,7 @@ def scan(S, shoot, tick=None):
                 if (np.abs(small(n) - small(keeper)).mean() < DUP_DIFF and quality(n) <= quality(keeper)):
                     r.append("duplicate")
                 e, ek = eyes.get(n), eyes.get(keeper)
-                if e is not None and e < S.EYES_OK and (ek is None or ek >= S.EYES_OK):
+                if e is not None and e < EYES_OK and (ek is None or ek >= EYES_OK):
                     r.append("eyes")
                 if st["sharp"] < BLUR_VS_KEEPER * stats[keeper]["sharp"]:
                     r.append("blurry")
@@ -122,12 +123,12 @@ def scan(S, shoot, tick=None):
     return result
 
 
-def moments(S, photos):
+def moments(photos):
     """Photos grouped into moments (bursts: frames a few seconds apart, same scene)."""
     ordered = sorted(photos, key=lambda p: (p["t"], p["n"]))
     out, cur, prev = [], [], None
     for p in ordered:
-        if prev is not None and (p["t"] - prev["t"] > S.BURST_GAP or p["scene"] != prev["scene"]):
+        if prev is not None and (p["t"] - prev["t"] > BURST_GAP or p["scene"] != prev["scene"]):
             out.append(cur)
             cur = []
         cur.append(p["n"])
@@ -137,27 +138,27 @@ def moments(S, photos):
     return out
 
 
-def photo_info(S, shoot, key):
+def photo_info(shoot, key):
     """What the Review tab shows for one photo: eyes, sharpness within its
     moment, Apple's photo score, any Clean up suggestion, and the moment's
     other frames."""
     stats = shoot.store.get("analysis.json", {})
     if key not in stats:
-        stats[key] = S.analyse(shoot, key)
+        stats[key] = analyse(shoot, key)
     eyes = shoot.store.get("eyes.json", {})
     if key not in eyes:   # one photo takes a fraction of a second
-        eyes[key] = S.eye_score(shoot, [key]).get(key)
+        eyes[key] = eye_score(shoot, [key]).get(key)
         with shoot.lock:
             saved = shoot.store.get("eyes.json", {})
             saved[key] = eyes[key]
             shoot.store.put("eyes.json", saved)
-    moment = next((m for m in moments(S, shoot.photos) if key in m), [key])
+    moment = next((m for m in moments(shoot.photos) if key in m), [key])
     sharp = sorted(moment, key=lambda n: -stats.get(n, {}).get("sharp", 0))
     cl = shoot.store.get("cleanup.json", {})
     sug = cl.get("photos", {}).get(key)
     p = shoot.by_key[key]
     return {
-        "eyes": eyes.get(key), "eyes_ok": S.EYES_OK,
+        "eyes": eyes.get(key), "eyes_ok": EYES_OK,
         "sharp_rank": sharp.index(key) + 1 if key in sharp else None,
         "sharp_vs_best": (stats[key]["sharp"] / max(stats.get(sharp[0], {}).get("sharp", 1), 1e-6)) if sharp else None,
         "brightness": stats[key]["mean"],
@@ -170,7 +171,7 @@ def photo_info(S, shoot, key):
     }
 
 
-def set_aside(S, shoot, keys, on, reasons=None):
+def set_aside(shoot, keys, on, reasons=None):
     """Set photos aside (hidden everywhere but the Set aside tab) or bring them
     back. Setting a Best Of pick aside takes it out of Best Of. Nothing on disk
     is moved or deleted."""
@@ -197,7 +198,7 @@ def set_aside(S, shoot, keys, on, reasons=None):
     return {"aside": len(aside), "removed_from_best": len(out_of_best)}
 
 
-def keep(S, shoot, keys):
+def keep(shoot, keys):
     """You looked at these and want them: never suggest them again."""
     with shoot.lock:
         cl = shoot.store.get("cleanup.json", {})
@@ -208,7 +209,7 @@ def keep(S, shoot, keys):
     return {"kept": len(cl["kept"])}
 
 
-def suggestions(S, shoot):
+def suggestions(shoot):
     """Suggestions still to review, in shoot order, with labels."""
     cl = shoot.store.get("cleanup.json", {})
     aside = shoot.store.get("aside.json", {})
