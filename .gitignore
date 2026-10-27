@@ -1,0 +1,25 @@
+# Client photos, edits and caches never go in git.
+Clients/
+# Built tools and downloaded AI models (rebuilt or re-downloaded, large).
+Photo Editor/bin/
+Photo Editor/models/
+# Which client was open last (per machine).
+Photo Editor/studio.json
+.DS_Store
+__pycache__/
+*.tmp
+*.part*
+
+# What Photo Studio learned from your choices (your data, not code).
+taste.json
+
+# Local handoff notes and scripts
+handoff/
+
+# The Mac app (built by desktop/build.sh)
+Photo Studio.app/
+desktop/build/
+
+# Downloads and builds for the shareable app (desktop/package.sh)
+desktop/vendor/
+desktop/dist/

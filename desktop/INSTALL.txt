@@ -1,0 +1,41 @@
+How to install Photo Studio
+===========================
+
+Needs a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later.
+(Apple's photo scores, used when picking Best Of, need macOS 26.)
+
+1. Drag Photo Studio onto the Applications folder in this window.
+
+2. Open Applications and double-click Photo Studio.
+
+   The first time, macOS says it can't check Photo Studio for malicious
+   software, because this copy isn't signed with an Apple developer
+   certificate yet. Click Done (not Move to Trash), then:
+
+     System Settings › Privacy & Security, scroll down to Security,
+     click "Open Anyway" next to "Photo Studio was blocked", and confirm.
+
+   You only do this once.
+
+3. Photo Studio opens. Make a client with New client and add photos.
+
+
+Where your work is kept
+-----------------------
+  ~/Pictures/Photo Studio/Clients/<client>/   your photos, exports and edits
+  ~/Pictures/Photo Studio/Backups/            a copy of each client's edits, daily
+
+Deleting the app doesn't touch these. Everything runs on your Mac; nothing
+is uploaded.
+
+
+Fine edges (optional)
+---------------------
+Lens blur works straight away. For finer edges around hair, turn Lens blur
+up and click Download under the slider (about 200 MB; about 470 MB once
+installed, in ~/Library/Application Support/Photo Studio).
+
+
+If something goes wrong
+-----------------------
+Help › Show Engine Log in the menu bar shows what Photo Studio was doing.

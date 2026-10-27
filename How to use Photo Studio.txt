@@ -1,0 +1,188 @@
+PHOTO STUDIO — HOW TO USE
+=========================
+
+START
+  Double-click "Photo Studio" (the app with the amber camera icon). It opens
+  in its own window; quit it (Cmd-Q) when you're done. Drag it to the Dock
+  to keep it handy. (First time only: macOS asks to let Photo Studio use the
+  Desktop folder. Click Allow.)
+  The older way still works: double-click "Start Photo Studio" and use the
+  browser; leave its Terminal window open while you work.
+  If the app's code changes it rebuilds with: desktop/build.sh
+
+APPEARANCE
+  The sun / moon button at the top right switches between Light, Dark and
+  Match Mac (follows your Mac's light/dark setting). The app's window and
+  start screen follow your choice too. Dark is easier on the
+  eyes when judging exposure; the photos themselves look the same.
+  Screens and pop-ups slide in gently; with Reduce motion on (System
+  Settings › Accessibility › Display) they only fade.
+
+NEW CLIENT
+  1. Click "+ New client" and type a name and date, e.g. "Garcia Family - 2026-11-02".
+  2. Add the shoot's JPEGs: drag them (or a whole folder from the camera
+     card) onto the client's page in Photo Studio, or click "Add photos…".
+     They're copied into Originals; photos already there are skipped.
+     (Copying them into the Originals folder in Finder works too.)
+  3. Click "Prepare". It works in the background (about 1 minute per 100 photos):
+       - groups the photos into scenes by when they were taken
+       - finds the people in each photo (for the People/Background sliders)
+       - applies starting edits for each scene's light (shade, backlit, sun),
+         including the haze fix
+       - suggests Best Of picks: the sharpest frame from each burst,
+         preferring open eyes, or a frame of the same moment that Apple's
+         on-device photo scoring rates clearly better (expressions,
+         framing). Photos to double-check show a red "Eyes?" tag.
+       - finds who's in each photo (faces, plus outfits for people facing away)
+     Prepare never changes settings you've already made. "Prepare again" adds
+     starting edits for any photos you've added since.
+
+REVIEW & EDIT
+  - Clients (left side) shows each shoot as a card: its cover, date, where
+    it stands (Needs Prepare, Editing, Re-export, Ready to deliver,
+    Delivered), how many Best Of photos you've edited, the due date and the
+    next step. The buttons on top filter by stage. The cover is the
+    best-looking Best Of pick; "Use as the client's cover" (Review tab)
+    picks your own. Click a card to see the client's folders
+    (Originals, Exports, anything else you put there). Click a photo in
+    Originals to edit it; the back arrow returns to the folder. Photos in
+    other folders open in a large viewer: drag or swipe sideways with two
+    fingers for the next photo, pull down to close. "Review Best Of" / "Review all"
+    jump straight into the editor.
+  - Menu next to the client name: Best Of, All photos, Edited, Check eyes,
+    No group yet, and each Group.
+  - ← → move between photos. Hold B to compare with the original.
+  - Each slider has a round button beside it: amber when you've moved the
+    slider; click it to put the slider back (Undo brings it back again).
+    M shows the people outline. C opens the crop box.
+  - "Add to / Remove from Best Of" under the photo changes the picks.
+  - Group box under the photo: type or pick who's in it (Whole family,
+    Couple, Kids…), press Enter. "Group whole scene" sets it on the whole scene.
+  - People tab › Who's who: name each person once and pick Parent, Child,
+    Grandparent, Other family or Not in the family. Every photo then gets a
+    suggested group (Whole family, Family of four, Couple, Grandparents,
+    Parents & kids, Kids...). "Fill in groups" sets it on photos without a
+    group; your own groups are kept. If one person shows up twice, give both
+    faces the same name.
+    Each face takes a shape for its role: parents an arch, children a
+    sunburst, grandparents a clover, other family a scalloped circle.
+  - Fine-tune look (Adjust tab): Strength, brightness, contrast, fade,
+    color richness, greens, shadow and highlight tints, vignette (centred on
+    the people) and grain. It sits on top of the photo's own light and
+    color, and changes skin less than the background.
+  - Lens blur (Adjust tab, Background section): softens everything that's
+    nearer or farther than the people, like a wider aperture. It uses
+    Apple's on-device depth model (in Photo Editor/models), so the ground at
+    their feet stays sharp, far trees blur the most, and things standing
+    beside them (a bench, a dog) stay fairly sharp. People are never
+    blurred. About 30–60 looks natural. The first photo after starting
+    takes a few seconds longer while the model loads.
+    Automatic check: each photo is tested for the most blur that still
+    leaves every person sharp. If you ask for more, the slider stops there
+    (preview and export alike), a note under the slider says so, and
+    "Blur limited" in the photo menu shows those photos.
+  - Masks tab: change just one part of a photo. Pick an area, then move
+    its own sliders (Exposure, Contrast, Highlights, Shadows, Warmth, Tint,
+    Saturation, Smooth skin, Whiten). Areas:
+       - Select: Subject, Everyone, Background, Sky
+       - Scene: Trees & grass, Ground (dirt, paths, sand, pavement), Water
+         (lake, sea, river). Found by Apple's on-device scene model.
+       - People: one named person
+       - Portrait: Face skin, Eyes, Lips, Teeth, Brows. "Whose" picks
+         everyone in the photo or one person.
+       - Draw: linear or radial gradient. Drag on the photo; where you press
+         is full strength, where you let go it has faded out.
+       - By brightness or color: a brightness range, or a color range
+         ("Pick from the photo").
+    "Add an area…" combines areas: Add, Subtract, or Only where (both
+    overlap), e.g. Sky only where it's bright. Invert flips any area.
+    "Show" tints the selected mask red so you can see what it covers.
+    Retouch: Smooth skin about 30–60 on Face skin; Whiten about 30–50 on
+    Teeth or Eyes. More starts to look done.
+    Masks belong to each photo: Copy/Paste, Auto, Reset and Apply to whole
+    scene leave them alone. Undo works.
+    "Apply masks to whole scene" (Masks tab) copies this photo's masks to
+    the rest of its scene; each photo's own faces, sky and ground are used.
+    Gradients stay put, one person's masks only go where that person is,
+    and photos with masks you made or changed yourself are skipped. Apply
+    again after a change to update the copies.
+  - Set aside: press X (or use the Best Of menu) to hide a photo you don't
+    want. It moves to the "Set aside" tab, out of All photos, Best Of,
+    Prepare and exports. Nothing is deleted; X on it brings it back.
+  - Undo in the message at the bottom: after Set aside, Add to / Remove
+    from Best Of, Reset, Paste or Auto, the message has an Undo
+    button for a few seconds (it stays while the pointer is on it).
+  - Clean up (client page, or Export tab › Shoot): suggests near-duplicates,
+    blurry frames, closed eyes, far too dark/bright and no-people shots to
+    set aside. Each is shown beside the frame being kept: K keeps, X sets
+    aside, ← goes back. Best Of picks and photos you edited are never
+    suggested.
+  - Your taste (Guide page): Photo Studio learns from your own choices:
+    how many photos you keep in Best Of, how you change the starting edits
+    in each kind of light, and (once it's proven better than the built-in
+    picker) which frame of a moment you pick. It's used by Prepare for new
+    shoots; the card says what's learned, with an on/off switch and Forget.
+  - Review tab (first icon on the right): keep this photo? Best Of / Keep /
+    Set aside, quick checks (eyes, sharpness compared with the other frames
+    of the same moment, Apple's photo score, any Clean up suggestion), and
+    the moment's frames (click one to open it, or make it the Best Of pick).
+    The panel's tabs are icons; the open one shows its name.
+  - Copy settings / Paste / Apply to whole scene copy the look (not the crop).
+
+TIPS THAT WORKED WELL
+  - Hazy or washed-out photo: Blacks to the left (−40 to −80) before darkening.
+  - Bright sky behind people: Highlights −70 to −100, People +15 to +25,
+    Background no lower than about −10. A bigger People/Background gap
+    makes a light halo around hair.
+  - Pure-white sky can't be recovered; don't darken it to grey. Crop it or
+    go bright & airy / black & white instead.
+  - Masks are rough where people overlap (a child held in front of an
+    adult) and on small gaps of sky through thick branches. Check with "Show".
+  - Bright path pulling the eye: Ground mask, Exposure −20 to −40.
+  - Lake or sea looks dull: Water mask, Saturation +20, a little Contrast.
+
+EXPORT
+  For the client (Export tab, top):
+  - File names: e.g. "Family Session" gives "Family Session - 001.jpg"...
+  - "Export Best Of for the client": Exports/<name>/ with
+    "Full Resolution (for printing)" and "Web Size (for sharing)", numbered
+    in shoot order and tagged with each photo's group and the names of the
+    people in it (searchable in Photos/Finder), plus <name>.zip.
+  - "Export Signature Edits": the photos you mark "✦ Signature Edit" in the
+    Review tab, full size, with finishing touches (smooth skin, whiten teeth
+    and eyes, lens blur; a photo's own masks or blur win), plus a zip.
+    Your saved edits are never changed.
+  - Folder names, web size, zip and the finishing-touch amounts are under
+    "Folders, sizes and finishing touches" (saved per client).
+  - A new export replaces the last one; the old copies go to the Trash.
+  Sending stays yours: upload the folder or zip yourself.
+  Plain copies: "Export Best Of" / "Export all edited" (Full-size copies)
+  save full-size photos to the client's "Exports" folder. Originals are
+  never changed.
+
+WHERE THINGS ARE
+  Clients/<client>/Originals   the photos you copied in (untouched)
+  Clients/<client>/Exports     finished full-size photos
+  Clients/<client>/.studio     the editor's data (hidden):
+      studio.db                everything you did: edits, picks, groups,
+                               Set aside, names. Renaming or moving a
+                               photo in Originals keeps all of it.
+      cache/                   previews and outlines; safe to delete, they
+                               come back on their own
+  ~/Desktop/Photo Studio Backups/<client>/
+                               a copy of studio.db each day (last 14 kept).
+
+GOING BACK TO A BACKUP
+  Don't copy a backup over studio.db in Finder: the file beside it
+  (studio.db-wal) can bring the newer changes back, or damage the data.
+  Instead:
+    1. Quit Photo Studio (Cmd-Q, or close its Terminal window).
+    2. In Terminal, in the Photo Editor folder, list the client's backups:
+         python3 studio_cli.py restore "Garcia"
+    3. Put one back by its date:
+         python3 studio_cli.py restore "Garcia" 2026-11-03
+    4. Open Photo Studio again.
+  What was there before is kept as before-restore-<date and time>.db in
+  the same backups folder, so a restore can be undone the same way:
+         python3 studio_cli.py restore "Garcia" before-restore
+  (A unique start of the client's name is enough.)

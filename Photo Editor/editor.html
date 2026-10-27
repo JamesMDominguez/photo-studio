@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Studio</title>
+<script>
+  // Appearance before anything draws (no flash): light unless you chose Dark or Match Mac.
+  try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; }
+  catch (e) { document.documentElement.dataset.theme = "light"; }
+</script>
+<link rel="stylesheet" href="/web/editor.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    Photo Studio
+  </div>
+  <button class="nav-back" id="nav-back" hidden><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+  <label class="search">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Search photos, groups or clients…" aria-label="Search">
+    <kbd>⌘K</kbd>
+  </label>
+  <div class="editbar">
+    <div class="pillgroup title-pill">
+      <button class="icon-btn" id="back" title="Back to the client's folders" aria-label="Back to the client's folders"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <span class="title-icon"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+      <select id="client" aria-label="Client"></select>
+    </div>
+    <span class="spacer"></span>
+    <div class="pillgroup">
+      <button class="icon-btn on" id="tool-adjust" title="Adjust" aria-label="Adjust"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
+      <button class="icon-btn" id="tool-crop" title="Crop & straighten (C)" aria-label="Crop"><svg class="i" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16"/></svg></button>
+      <button class="icon-btn" id="tool-before" title="Hold to see the original (B)" aria-label="Before"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="icon-btn" id="tool-export" title="Export" aria-label="Export"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>
+      <span class="sep"></span>
+      <button class="status-btn" id="best-status" aria-haspopup="menu">☆ Not picked ▾</button>
+    </div>
+    <span class="spacer"></span>
+    <div class="pillgroup">
+      <button class="icon-btn" id="saved" title="All changes saved" aria-label="Saved"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></button>
+      <button class="icon-btn" id="undo" title="Undo (⌘Z)" aria-label="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="icon-btn" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+      <button class="icon-btn" id="revert" title="Reset this photo's adjustments" aria-label="Reset adjustments"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
+    </div>
+  </div>
+  <button class="icon-btn" id="theme-btn"></button>
+  <button class="icon-btn" id="refresh" title="Refresh" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+</header>
+
+<nav class="rail" aria-label="Sections">
+  <button data-page="clients" aria-current="page">
+    <svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Clients</button>
+  <button data-page="guide">
+    <svg class="i" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5M12 6c2-1.5 5-2 8-1.5V19c-3-.5-6 0-8 1.5M12 6v14.5"/></svg>Guide</button>
+</nav>
+
+<main class="sheet">
+  <!-- Review (the editor) -->
+  <section class="page" id="page-review" hidden>
+    <div class="review-grid">
+      <section class="workarea">
+        <div class="canvas-head">
+          <div class="tabs" id="filter-pills" role="group" aria-label="Which photos"></div>
+          <select id="filter" aria-label="Which photos" hidden></select>
+          <span class="status" id="count" hidden></span>
+          <span class="spacer"></span>
+          <div class="zoom">
+            <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+            <input id="zoom" type="range" min="100" max="400" step="10" value="100" aria-label="Zoom">
+            <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+            <span id="zoom-val">100%</span>
+            <button id="focus" title="Focus mode (F)" aria-label="Focus mode"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          </div>
+          <button class="add-btn" id="prepare" title="Sort into scenes, apply starting edits and suggest Best Of picks">✨ Prepare</button>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="canvas" aria-label="Photo preview"></canvas>
+          <span class="photo-loader" id="photo-loader" hidden><span class="loader contained" aria-label="Loading the photo"></span></span>
+          <span class="tag" id="tag"></span>
+          <span class="best-tag" id="best-tag" hidden>★ Best Of</span>
+        </div>
+        <nav class="strip film" id="strip" aria-label="Photos"></nav>
+        <button class="btn" id="best-btn" hidden>☆ Add to Best Of</button>
+        <button class="btn" id="before" hidden>Hold for before</button>
+      </section>
+
+      <aside class="panel" id="panel">
+        <div class="ptabs" role="tablist">
+          <button role="tab" data-tab="review" aria-selected="false" title="Review" aria-label="Review"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6.5"/></svg><span class="lbl">Review</span></button>
+          <button role="tab" data-tab="adjust" aria-selected="true" title="Adjust" aria-label="Adjust"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lbl">Adjust</span></button>
+          <button role="tab" data-tab="people" aria-selected="false" title="People" aria-label="People"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3 2.8 3 6"/></svg><span class="lbl">People</span></button>
+          <button role="tab" data-tab="masks" aria-selected="false" title="Masks" aria-label="Masks"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="lbl">Masks</span></button>
+          <button role="tab" data-tab="crop" aria-selected="false" title="Crop" aria-label="Crop"><svg class="i" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16"/></svg><span class="lbl">Crop</span></button>
+          <button role="tab" data-tab="export" aria-selected="false" title="Export" aria-label="Export"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg><span class="lbl">Export</span></button>
+        </div>
+
+        <div class="tabbody" id="tab-review" hidden>
+          <div class="sec">
+            <div class="sec-title">Keep this photo? <span class="status" id="rv-name"></span></div>
+            <div class="rv-decide">
+              <button class="rv-btn" id="rv-best" title="Best Of"><b>★</b><span>Best Of</span></button>
+              <button class="rv-btn" id="rv-keep" title="Keep it, and don't suggest it in Clean up again"><b>✓</b><span>Keep</span></button>
+              <button class="rv-btn" id="rv-aside" title="Set aside (X)"><b>⊘</b><span>Set aside</span></button>
+            </div>
+            <button class="rv-sig" id="rv-sig" title="Signature Edits: your favourites, exported with finishing touches">✦ Signature Edit</button>
+            <button class="link rv-cover" id="rv-cover" title="Show this photo on the client's card">Use as the client's cover</button>
+            <div class="rv-status" id="rv-status"></div>
+          </div>
+          <div class="sec">
+            <div class="sec-title">Checks</div>
+            <div class="rv-checks" id="rv-checks"><p class="note busy"><span class="loader small"></span>Looking…</p></div>
+          </div>
+          <div class="sec">
+            <div class="sec-title">This moment <span class="status" id="rv-moment-sub"></span></div>
+            <div class="rv-moment" id="rv-moment"></div>
+            <div class="actions" id="rv-swap-row" hidden><button class="btn wide" id="rv-swap"></button></div>
+          </div>
+        </div>
+
+        <div class="tabbody" id="tab-adjust">
+          <div class="sec">
+            <div class="sec-title">This photo · <span id="name"></span></div>
+            <div class="status" id="scene-info" style="margin:-4px 0 8px"></div>
+            <div class="actions">
+              <button class="btn primary" id="auto" title="Pick starting settings for this photo">✨ Auto</button>
+              <button class="btn" id="reset">Reset</button>
+              <button class="btn" id="copy">Copy settings</button>
+              <button class="btn" id="paste" disabled>Paste</button>
+              <button class="btn wide" id="apply-scene">Apply to whole scene</button>
+            </div>
+          </div>
+          <div id="adjust-secs"></div>
+        </div>
+
+        <div class="tabbody" id="tab-people" hidden>
+          <div class="sec">
+            <div class="sec-title">In this photo</div>
+            <div class="who" id="who-here"></div>
+          </div>
+          <div class="sec">
+            <div class="sec-title">Group</div>
+            <input class="group-input" id="group" list="group-list" placeholder="Who's in it, e.g. Whole family" aria-label="Group" style="width:100%">
+            <datalist id="group-list"></datalist>
+            <div class="suggest" id="group-suggest" hidden></div>
+            <div class="actions"><button class="btn wide" id="group-scene" title="Give every photo in this scene this group">Group whole scene</button></div>
+          </div>
+          <details class="sec" id="whos-who">
+            <summary class="sec-title">Who's who <span class="status" id="whos-who-sub"></span></summary>
+            <div class="status" style="margin-bottom:6px">Name each person once and say who they are. Photo Studio suggests a group for every photo from who's in it. Give two faces the same name if they're one person.</div>
+            <div id="people-list"></div>
+            <div class="status" id="suggest-summary" style="margin:8px 2px"></div>
+            <div class="actions" style="flex-direction:column;align-items:stretch">
+              <button class="btn primary" id="fill-groups">Fill in groups</button>
+              <button class="btn" id="replace-groups" title="Use the suggestion on every photo that has one, including groups you set">Replace all groups with suggestions…</button>
+            </div>
+          </details>
+          <div id="people-secs"></div>
+        </div>
+
+        <div class="tabbody" id="tab-masks" hidden>
+          <div class="sec">
+            <div class="sec-title">Masks on this photo<span class="spacer"></span><label class="mini-switch">Show <input type="checkbox" class="switch" id="mask-overlay" checked></label></div>
+            <div id="mask-list"></div>
+            <div class="actions"><button class="btn wide" id="mask-scene" title="Copy these masks to the other photos in this scene. Gradients stay here; photos with masks you made yourself are skipped.">Apply masks to whole scene</button></div>
+          </div>
+          <div class="sec" id="mask-edit" hidden>
+            <div class="mask-head"><input id="mask-name" aria-label="Mask name"><button class="btn" id="mask-delete">Delete</button></div>
+            <div class="note" id="mask-hint"></div>
+            <div id="mask-parts"></div>
+            <div class="mask-more"><select id="mask-op" aria-label="How to combine"><option value="add">＋ Add</option><option value="subtract">− Subtract</option><option value="intersect">∩ Only where</option></select><select id="mask-part-type" aria-label="Area"></select></div>
+            <div id="mask-sliders"></div>
+          </div>
+          <div class="sec">
+            <div class="sec-title">New mask</div>
+            <div class="mask-add" id="mask-add"></div>
+          </div>
+        </div>
+
+        <div class="tabbody" id="tab-crop" hidden>
+          <div class="sec">
+            <div class="sec-title">Crop <span class="ai">AI</span></div>
+            <div class="crop-row" style="margin-top:0">
+              <button class="btn" id="crop-mode" title="Show the crop box (C)">✂︎ Crop</button>
+              <button class="btn" id="crop-auto" title="Centre the people with good headroom">Auto crop</button>
+              <select id="crop-aspect" aria-label="Crop shape">
+                <option value="orig">Original shape</option>
+                <option value="4:5">4:5 (portrait print)</option>
+                <option value="1:1">1:1 (square)</option>
+                <option value="16:9">16:9 (wide)</option>
+                <option value="free">Free</option>
+              </select>
+              <button class="btn" id="crop-reset">Reset crop</button>
+            </div>
+            <p class="note" style="margin-top:8px">Drag the box to move it, or a corner to resize. Crops stay with each photo; Copy and Apply to scene don't change them.</p>
+          </div>
+          <div class="sec">
+            <div class="sec-title">Straighten</div>
+            <div class="row" data-key="angle" data-icon="rotate" data-reset="0">
+              <label for="s-angle">Angle</label><output for="s-angle">0.0°</output>
+              <input id="s-angle" type="range" min="-100" max="100" step="1" value="0" title="Double-click to reset">
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbody" id="tab-export" hidden>
+          <div class="sec">
+            <div class="sec-title">For the client</div>
+            <label class="dl-field"><span>File names</span><input id="dl-name" aria-label="File names"></label>
+            <div class="status" id="dl-preview" style="margin:6px 2px 10px"></div>
+            <div class="actions" style="grid-template-columns:1fr">
+              <button class="btn primary" id="dl-best" title="Full size and web size, numbered and tagged, ready to send">Export Best Of for the client</button>
+              <button class="btn" id="dl-sig" title="Your ✦ Signature photos, full size, with finishing touches">Export Signature Edits</button>
+            </div>
+            <div class="dl-status" id="dl-status" aria-live="polite"></div>
+            <details class="dl-more">
+              <summary>Folders, sizes and finishing touches</summary>
+              <label class="dl-field"><span>Full size folder</span><input id="dl-full"></label>
+              <label class="dl-field"><span>Web size folder</span><input id="dl-web"></label>
+              <label class="dl-field"><span>Web size (long side, pixels)</span><input id="dl-web_size" type="number" min="800" max="4096" step="64"></label>
+              <label class="dl-field"><span>Signature folder</span><input id="dl-signature"></label>
+              <label class="switch-row" style="margin-top:8px"><span>Also make a zip</span><input type="checkbox" class="switch" id="dl-zip"></label>
+              <div class="status" style="margin:10px 2px 2px">Finishing touches for Signature Edits (a photo's own masks or lens blur win):</div>
+              <div id="dl-touch"></div>
+            </details>
+          </div>
+          <div class="sec">
+            <div class="sec-title">Full-size copies</div>
+            <div class="actions">
+              <button class="btn" id="export-one">This photo</button>
+              <button class="btn" id="export-scene">This scene</button>
+              <button class="btn primary wide" id="export-best" title="Export the Best Of photos at full size">Export Best Of</button>
+              <button class="btn wide" id="export-edited" title="Export every photo you've edited, at full size">Export all edited</button>
+            </div>
+            <p class="status" id="export-status" aria-live="polite" style="margin:8px 0 0"></p>
+          </div>
+          <div class="sec">
+            <div class="sec-title">Shoot</div>
+            <div class="switch-row" style="font-weight:500"><span class="status" id="prep-status" aria-live="polite"></span></div>
+            <div class="actions">
+              <button class="btn" id="prepare-again" title="Add starting edits for any photos added since">✨ Prepare again</button>
+              <button class="btn" id="cleanup-open" title="Suggests near-duplicates, blurry frames and closed eyes to set aside, for a quick review">🧹 Clean up…</button>
+              <button class="btn" id="show-originals" title="Open this client's Originals folder in Finder">Originals folder</button>
+            </div>
+          </div>
+          <p class="note">Copies go to this client's <b>Exports</b> folder. Originals are never changed.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Clients: each client's folders; opening a photo goes to Review -->
+  <section class="page" id="page-clients" hidden>
+    <div class="page-head">
+      <span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <div class="head-text">
+        <nav class="crumbs" id="crumbs" aria-label="Where you are" hidden></nav>
+        <div class="head-line"><h1 id="clients-title">Clients</h1><span class="sub" id="folders-sub"></span></div>
+        <div class="client-status" id="client-status" hidden></div>
+      </div>
+      <span class="spacer"></span>
+      <div class="toolbar" id="client-actions" style="margin:0"></div>
+    </div>
+    <!-- At the top: your shoots, with where each one stands -->
+    <div class="library" id="library" hidden>
+      <div class="chips lib-filters" id="lib-filters" role="group" aria-label="Show"></div>
+      <div class="lib-grid" id="lib-grid"></div>
+    </div>
+    <!-- Inside a client: its folders and photos -->
+    <div class="folders-grid" id="folders-grid">
+      <div class="drop-card" id="drop-card">
+        <div class="person-bar" id="person-bar" hidden>
+          <span class="face-slot" id="pb-face"></span>
+          <input id="pb-name" placeholder="Name" aria-label="Name">
+          <select id="pb-role" aria-label="Who they are"></select>
+          <span class="status" id="pb-sub"></span>
+        </div>
+        <div class="tiles" id="folder-subs"></div>
+        <div class="pgrid" id="folder-photos"></div>
+        <div class="drop-veil" aria-hidden="true"><div><b>Drop photos to add them</b><span id="drop-where"></span></div></div>
+        <div class="upload-bar" id="upload-bar" hidden><span id="upload-text"></span><div class="track"><i id="upload-fill"></i></div></div>
+        <input type="file" id="upload-pick" accept=".jpg,.jpeg,image/jpeg" multiple hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guide -->
+  <section class="page" id="page-guide" hidden>
+    <div class="page-head">
+      <span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5M12 6c2-1.5 5-2 8-1.5V19c-3-.5-6 0-8 1.5M12 6v14.5"/></svg></span>
+      <h1>Guide</h1>
+    </div>
+    <div class="card taste-card" id="taste-card">
+      <div class="card-head">
+        <div><h3>Your taste</h3><div class="status" id="taste-sub"></div></div>
+        <span class="spacer"></span>
+        <label class="mini-switch">Use it for new shoots <input type="checkbox" class="switch" id="taste-on"></label>
+      </div>
+      <p class="status" style="margin:0 0 6px">What Photo Studio has learned from your own choices (your Best Of, Clean up and the edits you make after Prepare). It all stays on this Mac.</p>
+      <div id="taste-lines"></div>
+      <div class="toolbar" style="margin:12px 0 0">
+        <button class="btn" id="taste-learn">Learn now</button>
+        <button class="btn" id="taste-forget">Forget what's learned</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>New client</h3>
+        <div class="item"><span class="badge-icon">1</span><div><div class="t">Click ＋ New client</div><div class="s">Name and date, e.g. “Garcia Family - 2026-11-02”.</div></div></div>
+        <div class="item"><span class="badge-icon">2</span><div><div class="t">Copy the photos into Originals</div><div class="s">Finder opens the folder for you. JPEGs from any camera.</div></div></div>
+        <div class="item"><span class="badge-icon">3</span><div><div class="t">Click Prepare</div><div class="s">Scenes, starting edits and Best Of picks, about 1 minute per 100 photos.</div></div></div>
+        <div class="item"><span class="badge-icon">4</span><div><div class="t">Review, group and export</div><div class="s">Check the “Eyes?” photos, set groups, then Export Best Of.</div></div></div>
+      </div>
+      <div class="card">
+        <h3>Editing tips</h3>
+        <div class="item"><div><div class="t">Hazy or washed out</div><div class="s">Blacks to the left (−40 to −80) before darkening.</div></div></div>
+        <div class="item"><div><div class="t">Bright sky behind people</div><div class="s">Highlights −70 to −100, People +15 to +25, Background no lower than −10.</div></div></div>
+        <div class="item"><div><div class="t">Halo around hair</div><div class="s">Keep People and Background within about 35 of each other.</div></div></div>
+        <div class="item"><div><div class="t">Pure-white sky</div><div class="s">Can't be recovered. Crop it, or go bright &amp; airy or black &amp; white.</div></div></div>
+        <div class="item"><div><div class="t">Lens blur</div><div class="s">Background section. Softens what's nearer or farther than the people, using on-device depth; the ground at their feet stays sharp. About 30–60 looks natural.</div></div></div>
+        <div class="item"><div><div class="t">Shortcuts</div><div class="s">← → photos · hold B before · M people outline · C crop</div></div></div>
+      </div>
+      <div class="card">
+        <h3>Masks</h3>
+        <div class="item"><span class="badge-icon">1</span><div><div class="t">Pick an area</div><div class="s">Subject, Everyone, Background, Sky, Trees &amp; grass, Ground, Water, one person, a face part, a gradient you drag on the photo, or a brightness or color range.</div></div></div>
+        <div class="item"><span class="badge-icon">2</span><div><div class="t">Move its sliders</div><div class="s">They change only that area. Show tints the selected mask red.</div></div></div>
+        <div class="item"><span class="badge-icon">3</span><div><div class="t">Refine with “Add an area…”</div><div class="s">Add, Subtract, or Only where both overlap, e.g. Sky only where it's bright. Invert flips any area.</div></div></div>
+        <div class="item"><div><div class="t">Portrait</div><div class="s">Face skin, Eyes, Lips, Teeth, Brows, for everyone or one person (Whose). Smooth skin about 30–60 on Face skin; Whiten about 30–50 on Teeth or Eyes.</div></div></div>
+        <div class="item"><div><div class="t">Each photo keeps its own</div><div class="s">Copy, Paste, Auto, Reset and Apply to whole scene leave masks alone. “Apply masks to whole scene” copies them on purpose; photos with your own masks are skipped.</div></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Clean up: review the photos suggested to set aside -->
+<div class="cleanup" id="cleanup" hidden role="dialog" aria-modal="true" aria-label="Clean up">
+  <header class="cu-head">
+    <h2>Clean up</h2>
+    <span class="status" id="cu-sub"></span>
+    <span class="spacer"></span>
+    <div class="chips cu-chips" id="cu-chips"></div>
+    <button class="btn" id="cu-rescan" title="Look through the shoot again">Look again</button>
+    <button class="btn primary" id="cu-done">Done</button>
+  </header>
+  <div class="cu-main" id="cu-main">
+    <div class="cu-body">
+      <figure class="cu-photo"><figcaption><b>Set aside?</b> <span id="cu-name"></span></figcaption><img id="cu-img" alt=""></figure>
+      <figure class="cu-photo" id="cu-keepfig"><figcaption><b>Keeping</b> <span id="cu-keepname"></span></figcaption><img id="cu-keepimg" alt=""></figure>
+    </div>
+    <div class="cu-why" id="cu-why"></div>
+    <footer class="cu-foot">
+      <button class="btn" id="cu-back">← Back</button>
+      <span class="spacer"></span>
+      <button class="btn cu-big" id="cu-keep">Keep <kbd>K</kbd></button>
+      <button class="btn danger cu-big" id="cu-aside">Set aside <kbd>X</kbd></button>
+      <span class="spacer"></span>
+      <button class="btn" id="cu-all"></button>
+    </footer>
+  </div>
+  <div class="cu-state" id="cu-state" hidden></div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Photo">
+  <div class="lb-img"><img id="lb-img" alt=""></div>
+  <button class="lb-nav" id="lb-prev" style="left:16px" aria-label="Previous photo">‹</button>
+  <button class="lb-nav" id="lb-next" style="right:16px" aria-label="Next photo">›</button>
+  <div class="lb-bar">
+    <b id="lb-name"></b><span class="status" id="lb-pos"></span><span class="spacer"></span>
+    <button class="btn" id="lb-reveal">Show in Finder</button>
+    <button class="btn primary" id="lb-edit">Open in editor</button>
+    <button class="btn" id="lb-close">Close</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>

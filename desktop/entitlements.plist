@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- For the bundled Python when package.sh signs with a Developer ID (hardened
+     runtime). Fine edges download PyTorch into Application Support after
+     install; those libraries aren't signed with the app's identity, so library
+     validation is off for Python, and PyTorch/ctypes need writable+executable
+     memory. Not used by the default ad hoc build. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+</dict>
+</plist>

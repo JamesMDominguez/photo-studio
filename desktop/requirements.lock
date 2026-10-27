@@ -1,0 +1,5 @@
+# The engine's libraries, pinned to the versions it's tested with, for the
+# bundled Python (3.12, Apple silicon). pip checks each hash.
+numpy==2.0.2 --hash=sha256:8df823f570d9adf0978347d1f926b2a867d5608f434a7cff7f7908c6570dcf5e
+scipy==1.13.1 --hash=sha256:017367484ce5498445aade74b1d5ab377acdc65e27095155e448c88497755a5d
+pillow==11.2.1 --hash=sha256:78092232a4ab376a35d68c4e6d5e00dfd73454bd12b230420025fbe178ee3b0b
