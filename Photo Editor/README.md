@@ -3,12 +3,14 @@
 For using the app, see "How to use Photo Studio.txt" one folder up.
 
 - `server.py`: local server on 127.0.0.1:8771; makes previews, exports full-size photos, API, live updates.
+- `render.py`: image rendering math (tone, colour, masks, portrait retouch, look pass, crop/straighten); matches `web/render.js`.
+- `prepare.py`: scenes, starting edits, auto-crop, and Best Of suggestions for a shoot.
 - `store.py`: each client's data in `.studio/studio.db` (SQLite). The only code that touches it; see "Data" below.
 - `studio_cli.py`: inspect and update edits, Best Of, and backups from the command line.
 - `segments.py`: mask outlines, portrait parts, lens blur layers, scene areas.
 - `people.py`: who's who across a shoot.
 - `editor.html` + `web/`: the editor page.
-  - `web/render.js`: the live preview's math. It must match `render()` in `server.py`.
+  - `web/render.js`: the live preview's math. It must match `render()` in `render.py`.
   - `web/app.js`: everything else on the page.
   - `web/editor.css`: styles.
 - `*.swift` → `bin/`: small tools using Apple's on-device Vision and Core ML (built by "Start Photo Studio.command").
