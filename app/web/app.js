@@ -1415,7 +1415,7 @@ function renderFolder() {
     if (f.todo) b.classList.add("todo");
     b.innerHTML = `<div class="cover"></div><div class="info">${icon}<div><div class="t"></div><div class="s"></div></div></div>`;
     b.querySelector(".cover").innerHTML = f.cover || f.coverUrl ? `<img alt="" loading="lazy">` : FOLDER_SVG;
-    if (f.cover || f.coverUrl) b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`;
+    if (f.cover || f.coverUrl) { b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`; b.classList.add("photo"); }
     if (f.flag) { const fl = document.createElement("span"); fl.className = "flag"; fl.textContent = f.flag; b.querySelector(".cover").appendChild(fl); }
     b.querySelector(".t").textContent = f.name;
     // At the top level these are clients: show where each shoot stands.

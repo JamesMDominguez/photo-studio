@@ -661,17 +661,16 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .tiles .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tiles .t { font: italic 600 var(--md-sys-typescale-title-medium)/1.25 var(--serif); }
 .tiles .s { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
-/* Moments: tall photo cards, the name in white over a soft fade at the bottom. */
+/* Cards with a photo (Moments, People, Exports, …): tall, the name in white over a soft fade at the bottom. */
 .tiles.moments { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
-.tiles.moments button { position: relative; }
-.tiles.moments .cover { aspect-ratio: 4 / 5; }
-.tiles.moments .cover img { object-position: 50% 25%; }   /* portrait frames: keep faces in */
-.tiles.moments .info { position: absolute; inset: auto 0 0 0; padding: 48px 16px 14px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.74)); }
-.tiles.moments .info .i { display: none; }
-.tiles.moments .t { font-size: var(--md-sys-typescale-title-medium); }
-.tiles.moments .s { color: rgba(255,255,255,.88); }
-.tiles.moments .flag { position: absolute; top: 10px; right: 10px; padding: 5px 11px; border-radius: 999px; background: var(--row); color: var(--accent); font-size: var(--md-sys-typescale-body-small); font-weight: 600; }
-.tiles.moments button.todo { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tiles button.photo { position: relative; }
+.tiles button.photo .cover { aspect-ratio: 4 / 5; }
+.tiles button.photo .cover img { object-position: 50% 25%; }   /* portrait frames: keep faces in */
+.tiles button.photo .info { position: absolute; inset: auto 0 0 0; padding: 48px 16px 14px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.74)); }
+.tiles button.photo .info .i { display: none; }
+.tiles button.photo .s { color: rgba(255,255,255,.88); }
+.tiles .flag { position: absolute; top: 10px; right: 10px; padding: 5px 11px; border-radius: 999px; background: var(--row); color: var(--accent); font-size: var(--md-sys-typescale-body-small); font-weight: 600; }
+.tiles button.todo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--accent); pointer-events: none; }   /* over the photo (an outline sits under it in Safari) */
 .person-bar { display: flex; align-items: center; gap: 10px; background: var(--row); border-radius: var(--md-sys-shape-corner-large); padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .person-bar[hidden] { display: none; }
 .person-bar input, .person-bar select { border: 1px solid var(--line); background: var(--field); border-radius: var(--md-sys-shape-corner-medium); padding: 8px 10px; font-size: var(--md-sys-typescale-body-medium); }
