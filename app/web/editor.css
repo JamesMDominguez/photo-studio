@@ -288,8 +288,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 /* Top bar */
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 28px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: var(--md-sys-typescale-headline-small); letter-spacing: -.01em; white-space: nowrap; }
-.brand .logo { width: 34px; height: 34px; border-radius: var(--md-sys-shape-corner-small); display: grid; place-items: center; background: var(--accent); color: var(--md-sys-color-on-primary); }
-.brand .logo svg { width: 20px; height: 20px; }
+.brand .logo { width: 34px; height: 34px; display: block; }   /* web/logo.svg: the tile is part of the drawing */
 .search { flex: 1; display: flex; align-items: center; gap: 10px; background: var(--sheet); border-radius: var(--md-sys-shape-corner-full); padding: 0 18px; height: 48px; color: var(--muted); }
 .search input { flex: 1; border: 0; background: transparent; outline: none; color: var(--ink); font-size: var(--md-sys-typescale-body-large); }
 .search kbd { font: var(--md-sys-typescale-label-medium) ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border-radius: var(--md-sys-shape-corner-small); padding: 3px 8px; color: var(--muted); }

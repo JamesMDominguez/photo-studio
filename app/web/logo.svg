@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Photo Studio's logo: an instant camera on a sky tile. desktop/make_icon.py
+       draws the same shapes for the Mac app icon; change both together. -->
+  <rect width="96" height="96" rx="22" fill="#9DBFD9"/>
+  <rect x="18" y="18" width="60" height="62" rx="10" fill="#2B2620"/>
+  <rect x="18" y="18" width="60" height="44" rx="10" fill="#FBF3E6"/>
+  <rect x="18" y="50" width="60" height="12" fill="#FBF3E6"/>
+  <rect x="18" y="55" width="60" height="2.4" fill="#F2B33D"/>
+  <rect x="18" y="57.4" width="60" height="2.4" fill="#D2693C"/>
+  <rect x="18" y="59.8" width="60" height="2.2" fill="#7FA27A"/>
+  <rect x="23" y="24" width="9" height="7" rx="2" fill="#2B2620"/>
+  <rect x="60" y="24" width="12" height="7" rx="2" fill="#F2B33D"/>
+  <circle cx="48" cy="38" r="13" fill="#2B2620"/>
+  <circle cx="48" cy="38" r="7.5" fill="#6E9CC4"/>
+  <circle cx="45.5" cy="35.5" r="2" fill="#FBF3E6"/>
+  <rect x="31" y="69" width="34" height="3.5" rx="1.75" fill="#5A524A"/>
+</svg>

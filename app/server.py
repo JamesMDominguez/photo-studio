@@ -1340,7 +1340,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(os.path.join(APP, "web", "editor.html"), "text/html; charset=utf-8", cache=False)
             elif path.startswith("/web/") and path.count("/") == 2:
                 f = os.path.join(APP, "web", path[5:])
-                kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}.get(os.path.splitext(f)[1])
+                kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}.get(os.path.splitext(f)[1])
                 self.send_file(f, kind, cache=False) if kind and os.path.isfile(f) else self.send(404, {"error": "not found"})
             elif path == "/api/events":
                 return self.stream_events()

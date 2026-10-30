@@ -1,14 +1,21 @@
-"""Draws Photo Studio's app icon (the amber camera tile from the editor's
-header) at every size macOS wants, into an .iconset folder for iconutil.
+"""Draws Photo Studio's app icon (the instant camera from app/web/logo.svg)
+at every size macOS wants, into an .iconset folder for iconutil.
   python3 make_icon.py OUT.iconset
+The shapes are logo.svg's, on its 96-unit grid; change both together.
 """
 import os
 import sys
 
 from PIL import Image, ImageDraw
 
-AMBER = (185, 120, 31)        # --accent in web/editor.css
-CREAM = (251, 250, 248)
+SKY = (157, 191, 217)
+INK = (43, 38, 32)
+CREAM = (251, 243, 230)
+SUN = (242, 179, 61)
+TERRACOTTA = (210, 105, 60)
+SAGE = (127, 162, 122)
+LENS = (110, 156, 196)
+SLOT = (90, 82, 74)
 
 
 def draw(size):
@@ -16,15 +23,30 @@ def draw(size):
     im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     m = s * 0.09                                    # macOS icon margin
-    d.rounded_rectangle((m, m, s - m, s - m), radius=s * 0.19, fill=AMBER)
-    # Camera body, lens and top bump, in cream.
-    w = s * 0.12
-    body = (s * 0.24, s * 0.36, s * 0.76, s * 0.70)
-    d.rounded_rectangle(body, radius=s * 0.06, outline=CREAM, width=int(w * 0.45))
-    d.rounded_rectangle((s * 0.39, s * 0.29, s * 0.61, s * 0.37), radius=s * 0.03, fill=CREAM)
-    r = s * 0.10
-    cx, cy = s * 0.5, s * 0.53
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=CREAM, width=int(w * 0.45))
+    k = (s - 2 * m) / 96                            # logo.svg units to pixels
+
+    def box(x, y, w, h):
+        return (m + x * k, m + y * k, m + (x + w) * k, m + (y + h) * k)
+
+    def rect(x, y, w, h, fill, r=0):
+        d.rounded_rectangle(box(x, y, w, h), radius=r * k, fill=fill)
+
+    def circle(cx, cy, r, fill):
+        d.ellipse(box(cx - r, cy - r, 2 * r, 2 * r), fill=fill)
+
+    rect(0, 0, 96, 96, SKY, 22)
+    rect(18, 18, 60, 62, INK, 10)                   # the body; the bottom stays dark
+    rect(18, 18, 60, 44, CREAM, 10)
+    rect(18, 50, 60, 12, CREAM)
+    rect(18, 55, 60, 2.4, SUN)                      # the stripe
+    rect(18, 57.4, 60, 2.4, TERRACOTTA)
+    rect(18, 59.8, 60, 2.2, SAGE)
+    rect(23, 24, 9, 7, INK, 2)                      # viewfinder
+    rect(60, 24, 12, 7, SUN, 2)                     # flash
+    circle(48, 38, 13, INK)                         # lens
+    circle(48, 38, 7.5, LENS)
+    circle(45.5, 35.5, 2, CREAM)
+    rect(31, 69, 34, 3.5, SLOT, 1.75)               # where the print comes out
     return im.resize((size, size), Image.LANCZOS)
 
 
