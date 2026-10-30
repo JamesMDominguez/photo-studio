@@ -26,6 +26,7 @@ from xml.sax.saxutils import escape
 
 from PIL import Image
 
+import paths
 import people
 from render import clean_masks
 
@@ -41,10 +42,32 @@ def default_name(client):
     return n.strip() or client
 
 
+def defaults():
+    """DEFAULTS with the user's own (Settings page, settings.json "delivery")
+    on top: they apply to every client that hasn't changed that setting."""
+    mine = paths.setting("delivery") or {}
+    d = {**DEFAULTS, **{k: mine[k] for k in ("web_size", "zip") if k in mine}}
+    d["touch"] = {**DEFAULTS["touch"], **{k: v for k, v in (mine.get("touch") or {}).items() if k in DEFAULTS["touch"]}}
+    return d
+
+
+def save_defaults(changes):
+    mine = dict(paths.setting("delivery") or {})
+    if "web_size" in changes:
+        mine["web_size"] = max(800, min(4096, int(changes["web_size"] or 2048)))
+    if "zip" in changes:
+        mine["zip"] = bool(changes["zip"])
+    if isinstance(changes.get("touch"), dict):
+        mine["touch"] = {k: max(0, min(100, int(v))) for k, v in changes["touch"].items() if k in DEFAULTS["touch"]}
+    paths.save_setting("delivery", mine)
+    return defaults()
+
+
 def settings(shoot):
     meta = shoot.store.get("client.json", {})
-    d = {**DEFAULTS, **meta.get("delivery", {})}
-    d["touch"] = {**DEFAULTS["touch"], **meta.get("delivery", {}).get("touch", {})}
+    base = defaults()
+    d = {**base, **meta.get("delivery", {})}
+    d["touch"] = {**base["touch"], **meta.get("delivery", {}).get("touch", {})}
     d["name"] = d["name"] or default_name(shoot.name)
     return d
 

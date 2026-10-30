@@ -41,6 +41,23 @@ def setting(key, default=None):
         return default
 
 
+def save_setting(key, value):
+    """Set one setting (None removes it, so its default applies again)."""
+    try:
+        with open(SETTINGS) as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        d = {}
+    if value is None:
+        d.pop(key, None)
+    else:
+        d[key] = value
+    tmp = SETTINGS + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(d, fh, indent=1)
+    os.replace(tmp, SETTINGS)
+
+
 def backups():
     """Where daily database copies go: the "backups" setting, else DATA/Backups."""
     return os.path.expanduser(setting("backups") or os.path.join(DATA, "Backups"))

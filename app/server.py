@@ -1142,6 +1142,43 @@ def api_reveal_folder(s, body):
     return {"ok": True}
 
 
+# Settings page: app-wide choices (settings.json via paths.py). Appearance is
+# per window (localStorage) and Your taste has its own routes.
+def settings_status():
+    folder = paths.backups()
+    last = ""
+    for root, _dirs, files in os.walk(folder) if os.path.isdir(folder) else []:
+        last = max([last] + [f[7:17] for f in files if f.startswith("studio-") and f.endswith(".db")])
+    return {"clients": CLIENTS, "backups": {"folder": folder, "custom": bool(paths.setting("backups")),
+            "last": last, "kept": BACKUPS_KEPT}, "delivery": delivery.defaults(),
+            "touch_defaults": delivery.DEFAULTS["touch"], **extras.status()}
+
+
+def api_settings_backups(s, body):
+    """Change where backups go: "choose" asks with the Mac's folder picker,
+    "reset" goes back to the default."""
+    if body.get("action") == "reset":
+        paths.save_setting("backups", None)
+    elif body.get("action") == "choose":
+        r = subprocess.run(["osascript", "-e", 'POSIX path of (choose folder with prompt "Where should Photo Studio keep its daily backups?")'],
+                           capture_output=True, text=True)
+        chosen = r.stdout.strip().rstrip("/")
+        if r.returncode or not chosen:
+            return settings_status()   # cancelled
+        home = os.path.expanduser("~")
+        paths.save_setting("backups", "~" + chosen[len(home):] if chosen.startswith(home + "/") else chosen)
+    elif body.get("action") == "now":
+        daily_backups()
+    return settings_status()
+
+
+def api_settings_reveal(s, body):
+    folder = paths.backups() if body.get("what") == "backups" else CLIENTS
+    os.makedirs(folder, exist_ok=True)
+    subprocess.run(["open", folder])
+    return {"ok": True}
+
+
 def api_people_set(s, body):
     t = get_shoot(body["client"]) if body.get("client") else s
     if not t:
@@ -1187,6 +1224,7 @@ GET_ROUTES = {
     "/api/deliver":      lambda s, q: deliver_status(s),
     "/api/extras":       lambda s, q: extras.status(),
     "/api/version":      lambda s, q: code_version(),
+    "/api/settings":     lambda s, q: settings_status(),
     "/api/clients":      lambda s, q: {"clients": list_clients(), "current": s.name if s else None},
     "/api/photos":       lambda s, q: {"photos": s.refresh(), "client": s.name} if s else {"photos": [], "client": None},
     "/api/edits":        lambda s, q: s.edits() if s else {},
@@ -1209,6 +1247,9 @@ POST_ROUTES = {
     "/api/taste":          lambda s, b: (taste.set_on(b.get("on", True)), taste.describe())[1],
     "/api/taste/learn":    lambda s, b: (taste.learn(get_shoot), taste.describe())[1],
     "/api/taste/forget":   lambda s, b: (taste.forget(), taste.describe())[1],
+    "/api/settings/delivery": lambda s, b: (delivery.save_defaults(b), settings_status())[1],
+    "/api/settings/backups":  api_settings_backups,
+    "/api/settings/reveal":   api_settings_reveal,
     "/api/extras/install": lambda s, b: {"ok": extras.install(on_done=segments.reset_matte)},
     "/api/people":         api_people_set,
 }
