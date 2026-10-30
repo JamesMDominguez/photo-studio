@@ -1290,13 +1290,6 @@ function libCard(cl) {
   if (tag) { const s = document.createElement("span"); s.className = "lib-tag"; s.textContent = tag; t.appendChild(s); }
   t.title = cl.name;
   card.querySelector(".lib-meta").textContent = [cl.session && longDate(cl.session), plural(cl.count, "photo")].filter(Boolean).join(" · ");
-  // With a cover photo, the name and date sit on it over a soft fade (like the folder cards).
-  if (cl.cover) {
-    const cap = document.createElement("div"); cap.className = "lib-cap";
-    cap.append(card.querySelector("h3"), card.querySelector(".lib-meta"));
-    cover.appendChild(cap);
-    card.classList.add("photo");
-  }
   // Progress: Best Of photos you've edited by hand, then exported.
   const prog = card.querySelector(".lib-progress"), txt = card.querySelector(".lib-prog-text");
   if (cl.delivered) {
@@ -1309,6 +1302,14 @@ function libCard(cl) {
     prog.querySelector("i").style.width = `${Math.round(100 * n / cl.best)}%`;
     txt.innerHTML = ready ? `All <b class="num">${cl.best}</b> Best Of exported`
       : `<b class="num">${n}</b> of ${cl.best} Best Of edited${cl.exported ? ` · ${cl.exported} exported` : ""}`;
+  }
+  // With a cover photo, everything but the buttons sits on it: status and due date
+  // at the top, the name, date and progress over a soft fade at the bottom.
+  if (cl.cover) {
+    const cap = document.createElement("div"); cap.className = "lib-cap";
+    cap.append(card.querySelector("h3"), card.querySelector(".lib-meta"), prog);
+    cover.append(card.querySelector(".lib-top"), cap);
+    card.classList.add("photo");
   }
   const acts = card.querySelector(".lib-actions");
   if (cl.delivered) {

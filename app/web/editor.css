@@ -730,13 +730,25 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 .lib-tag { font: 600 var(--md-sys-typescale-label-small)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-small); padding: 1px 6px; flex: none; }
 .lib-meta { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
-/* Cover photo: taller, with the name and date in white over a soft fade (matches the folder cards). */
-.lib-card.photo .lib-cover { aspect-ratio: 5 / 4; }
-.lib-cap { position: absolute; inset: auto 0 0 0; padding: 56px 18px 14px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.74)); }
+/* Cover photo: the photo is the card. Status and due date float at the top; the name,
+   date and progress sit in white over a soft fade; only the buttons are below. */
+.lib-card.photo .lib-cover { aspect-ratio: 4 / 5; }
+.lib-card:not(.photo) .lib-cover { aspect-ratio: 3 / 1; }   /* no photos yet: keep it short */
+.lib-cover .lib-top { position: absolute; top: 12px; left: 12px; right: 12px; }
+.lib-cap { position: absolute; inset: auto 0 0 0; padding: 64px 18px 16px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.76)); }
 .lib-cap h3 { margin: 0; }
 .lib-cap .lib-title { color: #fff; }
 .lib-cap .lib-tag { color: #fff; border-color: rgba(255,255,255,.6); }
 .lib-cap .lib-meta { color: rgba(255,255,255,.88); margin-top: 2px; }
+.lib-cap .lib-progress .bar { background: rgba(255,255,255,.3); }
+.lib-cap .lib-progress .bar i { background: #fff; }
+.lib-cap .lib-prog-text, .lib-cap .lib-prog-text .num { color: rgba(255,255,255,.92); }
+/* The button row curves up over the bottom of the photo, like a sheet tucked under it. */
+.lib-card.photo { --tuck: 28px; }
+.lib-card.photo .lib-body { position: relative; margin-top: calc(-1 * var(--tuck)); padding: 16px 18px 14px;
+  background: var(--row); border-radius: var(--tuck) var(--tuck) 0 0; }
+.lib-card.photo .lib-cap { padding-bottom: calc(14px + var(--tuck)); }
+.lib-card.photo .lib-actions { margin-top: 0; }
 .lib-progress { margin-top: 6px; }
 .lib-progress .bar { height: 4px; border-radius: var(--md-sys-shape-corner-full); background: var(--sheet); overflow: hidden; }
 .lib-progress .bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
