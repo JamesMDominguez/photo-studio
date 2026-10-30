@@ -1553,9 +1553,7 @@ function renderPersonBar() {
   else slot.replaceChildren(faceEl(faceUrl(folder.client, folder.pid, 160), q.role, `${folder.client}/${folder.pid}`));
   $("pb-name").value = q.name;
   $("pb-name").placeholder = `Person ${folder.pid.slice(1)}`;
-  const sel = $("pb-role");
-  if (!sel.options.length) for (const [v, t] of ROLES) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
-  sel.value = q.role || "";
+  $("pb-role").replaceChildren(rolePicker(q.role, v => { if ($("pb-face").firstChild) morphFace($("pb-face").firstChild, v); savePersonHere({ role: v }); }));
   $("pb-sub").textContent = "Names and roles fill in group suggestions.";
 }
 async function savePersonHere(change) {
@@ -1568,7 +1566,6 @@ async function savePersonHere(change) {
 }
 $("pb-name").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); e.stopPropagation(); });
 $("pb-name").onchange = () => savePersonHere({ name: $("pb-name").value });
-$("pb-role").onchange = () => { if ($("pb-face").firstChild) morphFace($("pb-face").firstChild, $("pb-role").value); savePersonHere({ role: $("pb-role").value }); };
 // ---------------------------------------------------------------- adding photos
 // Drop photos (or a camera card folder) on a client or its Originals folder:
 // they're copied in one at a time; names already there are skipped.
@@ -2746,6 +2743,28 @@ function dlShowResult(fresh) {
 // ---------------------------------------------------------------- who's who
 let people = { ready: false };
 const ROLES = [["", "Who are they?"], ["parent", "Parent"], ["child", "Child"], ["grandparent", "Grandparent"], ["other", "Other family"], ["ignore", "Not in the family"]];
+// Who someone is: a button that opens the app's own menu (the system dropdown looked out of place).
+function rolePicker(value, onPick) {
+  const b = document.createElement("button");
+  b.className = "role-btn"; b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-label", "Who they are");
+  const show = v => { b.dataset.role = v; b.innerHTML = `<span></span><span class="caret">▾</span>`; b.firstChild.textContent = ROLES.find(r => r[0] === v)[1]; };
+  show(value || "");
+  b.onclick = e => {
+    e.stopPropagation();
+    const old = document.querySelector(".menu"); if (old) { old.remove(); if (old.owner === b) return; }
+    const m = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu"); m.owner = b;
+    const r = b.getBoundingClientRect();
+    m.style.left = `${r.left + scrollX}px`; m.style.top = `${r.bottom + scrollY + 6}px`;
+    for (const [v, t] of ROLES.slice(1)) {
+      const it = document.createElement("button"); it.setAttribute("role", "menuitemradio"); it.setAttribute("aria-checked", v === b.dataset.role);
+      it.textContent = t;
+      it.onclick = () => { m.remove(); if (v !== b.dataset.role) { show(v); onPick(v); } };
+      m.appendChild(it);
+    }
+    document.body.appendChild(m);
+  };
+  return b;
+}
 const personName = id => (people.people || []).find(q => q.id === id)?.name || `Person ${id.slice(1)}`;
 async function loadPeople() {
   try { people = await api("/api/people"); } catch { people = { ready: false }; }
@@ -2785,19 +2804,17 @@ function renderPeopleList() {
   if (named < people.people.length && !box.dataset.seen) { box.open = true; box.dataset.seen = 1; }
   for (const q of people.people) {
     const row = document.createElement("div"); row.className = "person";
-    row.innerHTML = `<img alt=""><div><input placeholder="Name" aria-label="Name"><span class="n"></span></div><select aria-label="Who they are"></select>`;
+    row.innerHTML = `<img alt=""><div><input placeholder="Name" aria-label="Name"><span class="n"></span></div><span class="role-slot"></span>`;
     let face = faces.get(q.id);
     if (face) morphFace(face, q.role); else face = faceEl(`/face/${q.id}`, q.role, q.id);
     row.querySelector("img").replaceWith(face);
-    const inp = row.querySelector("input"), sel = row.querySelector("select");
+    const inp = row.querySelector("input");
     inp.value = q.name;
     inp.placeholder = `Person ${q.id.slice(1)}`;
     row.querySelector(".n").textContent = `in ${q.count} photos`;
-    for (const [v, t] of ROLES) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
-    sel.value = q.role || "";
+    row.querySelector(".role-slot").replaceWith(rolePicker(q.role, v => { morphFace(face, v); savePerson({ id: q.id, role: v }); }));
     inp.addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); e.stopPropagation(); });
     inp.onchange = () => savePerson({ id: q.id, name: inp.value });
-    sel.onchange = () => { morphFace(face, sel.value); savePerson({ id: q.id, role: sel.value }); };
     host.appendChild(row);
   }
   const missing = photos.filter(p => !p.group && people.suggest[p.n]).length;

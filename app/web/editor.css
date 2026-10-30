@@ -586,6 +586,14 @@ body.editing #refresh { display: none; }
 .title-pill select { border: 0; background: transparent; font-size: var(--md-sys-typescale-title-large); font-weight: 700; padding: 4px 4px; max-width: 360px; }
 .status-btn { border: 0; background: transparent; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent-text); padding: 8px 12px; border-radius: var(--md-sys-shape-corner-medium); }
 .menu { position: absolute; z-index: 20; background: var(--row); border-radius: var(--md-sys-shape-corner-medium); box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 6px; min-width: 200px; }
+.role-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--row);
+  border-radius: var(--md-sys-shape-corner-medium); font: 600 var(--md-sys-typescale-body-medium)/1 -apple-system, BlinkMacSystemFont, sans-serif; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.role-btn:hover { border-color: var(--accent); }
+.role-btn[data-role=""] { color: var(--muted); font-weight: 500; }
+.role-btn .caret { color: var(--muted); font-size: .8em; }
+.menu button[aria-checked="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.menu button[aria-checked="true"]::after { content: "✓"; float: right; margin-left: 16px; }
+.menu button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: var(--md-sys-shape-corner-medium); font-size: var(--md-sys-typescale-body-medium); }
 #saved.ok { color: var(--md-sys-color-success); }
 #saved.pending { color: var(--muted); }
@@ -639,6 +647,8 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .sec[open] > summary::after { content: "▴"; }
 .person { display: grid; grid-template-columns: 44px 1fr 112px; gap: 8px; align-items: center; background: var(--row); border-radius: var(--md-sys-shape-corner-medium); padding: 6px; margin: 6px 0; }
 .person input, .person select { border: 1px solid var(--line); background: var(--field); border-radius: var(--md-sys-shape-corner-medium); padding: 6px 8px; font-size: var(--md-sys-typescale-body-small); min-width: 0; width: 100%; }
+.person .role-btn { width: 100%; height: 30px; padding: 0 8px 0 10px; justify-content: space-between; font-size: var(--md-sys-typescale-body-small); }
+.person .role-btn span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .person .n { display: block; font-size: var(--md-sys-typescale-label-small); color: var(--muted); margin-top: 2px; padding-left: 2px; }
 /* Folders page */
 .folders-grid { display: block; }
