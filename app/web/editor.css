@@ -661,11 +661,17 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .tiles .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tiles .t { font: italic 600 var(--md-sys-typescale-title-medium)/1.25 var(--serif); }
 .tiles .s { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
-.tiles.moments { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-.tiles.moments .t { font-size: 17px; }
-.tiles.moments .cover img { object-position: 50% 30%; }   /* portrait frames: keep faces in */
-.tiles button.todo { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
-.tiles button.todo .s { color: var(--accent); font-weight: 600; }
+/* Moments: tall photo cards, the name in white over a soft fade at the bottom. */
+.tiles.moments { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.tiles.moments button { position: relative; }
+.tiles.moments .cover { aspect-ratio: 4 / 5; }
+.tiles.moments .cover img { object-position: 50% 25%; }   /* portrait frames: keep faces in */
+.tiles.moments .info { position: absolute; inset: auto 0 0 0; padding: 48px 16px 14px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.74)); }
+.tiles.moments .info .i { display: none; }
+.tiles.moments .t { font-size: var(--md-sys-typescale-title-medium); }
+.tiles.moments .s { color: rgba(255,255,255,.88); }
+.tiles.moments .flag { position: absolute; top: 10px; right: 10px; padding: 5px 11px; border-radius: 999px; background: var(--row); color: var(--accent); font-size: var(--md-sys-typescale-body-small); font-weight: 600; }
+.tiles.moments button.todo { outline: 3px solid var(--accent); outline-offset: -3px; }
 .person-bar { display: flex; align-items: center; gap: 10px; background: var(--row); border-radius: var(--md-sys-shape-corner-large); padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .person-bar[hidden] { display: none; }
 .person-bar input, .person-bar select { border: 1px solid var(--line); background: var(--field); border-radius: var(--md-sys-shape-corner-medium); padding: 8px 10px; font-size: var(--md-sys-typescale-body-medium); }

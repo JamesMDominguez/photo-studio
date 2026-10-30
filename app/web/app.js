@@ -1193,7 +1193,8 @@ function momentsFolder(path, client, data) {
   f.folders = data.moments.map((m, i) => ({
     name: m.group || `Moment ${i + 1}`, cover: `${client}/Originals/${m.cover}`, icon: MOMENTS_SVG,
     path: `${client}/@moments/${i + 1}`, todo: !m.best && m.aside < m.frames,
-    sub: [plural(m.frames, "frame"), m.best ? `★ ${m.best} Best Of` : m.aside < m.frames ? "No Best Of yet" : "All set aside"].join(" · "),
+    sub: [plural(m.frames, "frame"), m.best ? `★ ${m.best} Best Of` : m.aside < m.frames ? "" : "All set aside"].filter(Boolean).join(" · "),
+    flag: !m.best && m.aside < m.frames ? "No Best Of yet" : "",
     open: () => editPhoto({ key: m.cover }, "review"),
   }));
   return f;
@@ -1415,6 +1416,7 @@ function renderFolder() {
     b.innerHTML = `<div class="cover"></div><div class="info">${icon}<div><div class="t"></div><div class="s"></div></div></div>`;
     b.querySelector(".cover").innerHTML = f.cover || f.coverUrl ? `<img alt="" loading="lazy">` : FOLDER_SVG;
     if (f.cover || f.coverUrl) b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`;
+    if (f.flag) { const fl = document.createElement("span"); fl.className = "flag"; fl.textContent = f.flag; b.querySelector(".cover").appendChild(fl); }
     b.querySelector(".t").textContent = f.name;
     // At the top level these are clients: show where each shoot stands.
     const cl = !folder.path && homeData.clients.find(c => c.name === f.name);
