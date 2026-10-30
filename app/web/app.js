@@ -195,53 +195,56 @@ function bgMessage(w, m) {
 function draw() {
   if (pending) return;
   pending = true;
-  requestAnimationFrame(() => {
-    pending = false;
-    if (!cur) return;
-    if (showBefore) { wctx.putImageData(cur.src, 0, 0); lastColorKey = ""; paint(true); return; }
-    const shown = settings;
-    // Only redo the colour work when a colour setting changed (not when cropping).
-    const ovl = overlayMask();
-    const f = sliderDrag ? draftFactor() : 1;
-    const key = f + JSON.stringify(withoutGeo(shown)) + showMask + !!cur.mask + JSON.stringify(ovl) + Object.keys(cur.sources || {}).filter(k => cur.sources[k]).join();
-    if (key !== lastColorKey) {
-      const t0 = performance.now(), photo = cur;
-      if (settings.blur) ensureLens();
-      const c = f > 1 ? draftOf(cur, f) : cur, out = f > 1 ? c.out : outImage;
-      // Capped at the photo's limit, same as export_one() in server.py.
-      const lens = c.sources.lens, amt = settings.blur && lens && c.mask ? Math.min(settings.blur, lens.cap) / 100 : 0;
-      blurNote(cur.sources.lens);
-      const finish = ms => {
-        if (cur !== photo) return;
-        if (showMask && c.mask) {
-          const o = out.data;
-          for (let i = 0; i < c.mask.length; i++) {
-            const m = c.mask[i] * 0.55, j = i * 4;
-            o[j] = o[j] * (1 - m) + 230 * m; o[j + 1] *= (1 - m); o[j + 2] *= (1 - m);
-          }
+  requestAnimationFrame(drawNow);
+}
+// draw() without waiting for the next frame (a page transition holds frames
+// back until it has a picture of the new page).
+function drawNow() {
+  pending = false;
+  if (!cur) return;
+  if (showBefore) { wctx.putImageData(cur.src, 0, 0); lastColorKey = ""; paint(true); return; }
+  const shown = settings;
+  // Only redo the colour work when a colour setting changed (not when cropping).
+  const ovl = overlayMask();
+  const f = sliderDrag ? draftFactor() : 1;
+  const key = f + JSON.stringify(withoutGeo(shown)) + showMask + !!cur.mask + JSON.stringify(ovl) + Object.keys(cur.sources || {}).filter(k => cur.sources[k]).join();
+  if (key !== lastColorKey) {
+    const t0 = performance.now(), photo = cur;
+    if (settings.blur) ensureLens();
+    const c = f > 1 ? draftOf(cur, f) : cur, out = f > 1 ? c.out : outImage;
+    // Capped at the photo's limit, same as export_one() in server.py.
+    const lens = c.sources.lens, amt = settings.blur && lens && c.mask ? Math.min(settings.blur, lens.cap) / 100 : 0;
+    blurNote(cur.sources.lens);
+    const finish = ms => {
+      if (cur !== photo) return;
+      if (showMask && c.mask) {
+        const o = out.data;
+        for (let i = 0; i < c.mask.length; i++) {
+          const m = c.mask[i] * 0.55, j = i * 4;
+          o[j] = o[j] * (1 - m) + 230 * m; o[j + 1] *= (1 - m); o[j + 2] *= (1 - m);
         }
-        if (f > 1) {   // the draft, scaled up to fill the preview
-          if (draftCanvas.width !== c.w || draftCanvas.height !== c.h) { draftCanvas.width = c.w; draftCanvas.height = c.h; }
-          draftCanvas.getContext("2d").putImageData(out, 0, 0);
-          wctx.imageSmoothingEnabled = true; wctx.imageSmoothingQuality = "medium";
-          wctx.drawImage(draftCanvas, 0, 0, cur.w, cur.h);
-        } else {
-          wctx.putImageData(outImage, 0, 0);
-          lastFullMs = ms;
-        }
-        paint(false);
-      };
-      if (bgReady()) {
-        const id = f > 1 ? `${cur.name}|${c.key}` : `${cur.name}|${!!cur.mask}|${Object.entries(cur.sources).map(([k, v]) => k + (v ? 1 : 0)).join()}`;
-        bgRender({ c, slot: f > 1 ? "draft" : "full", id, settings: shown, ovl, center: cur.center, amt, out, done: finish });
-      } else {
-        renderPixels(amt ? lensImage(c, amt) : c.src, c.mask, shown, out, cur.center, { ...c.sources, people: c.mask }, ovl);
-        finish(performance.now() - t0);
       }
-      lastColorKey = key;
+      if (f > 1) {   // the draft, scaled up to fill the preview
+        if (draftCanvas.width !== c.w || draftCanvas.height !== c.h) { draftCanvas.width = c.w; draftCanvas.height = c.h; }
+        draftCanvas.getContext("2d").putImageData(out, 0, 0);
+        wctx.imageSmoothingEnabled = true; wctx.imageSmoothingQuality = "medium";
+        wctx.drawImage(draftCanvas, 0, 0, cur.w, cur.h);
+      } else {
+        wctx.putImageData(outImage, 0, 0);
+        lastFullMs = ms;
+      }
+      paint(false);
+    };
+    if (bgReady()) {
+      const id = f > 1 ? `${cur.name}|${c.key}` : `${cur.name}|${!!cur.mask}|${Object.entries(cur.sources).map(([k, v]) => k + (v ? 1 : 0)).join()}`;
+      bgRender({ c, slot: f > 1 ? "draft" : "full", id, settings: shown, ovl, center: cur.center, amt, out, done: finish });
+    } else {
+      renderPixels(amt ? lensImage(c, amt) : c.src, c.mask, shown, out, cur.center, { ...c.sources, people: c.mask }, ovl);
+      finish(performance.now() - t0);
     }
-    paint(false);
-  });
+    lastColorKey = key;
+  }
+  paint(false);
 }
 
 function paint(before) {
@@ -514,7 +517,7 @@ function applyFilter(keepName) {
   renderStrip();
   if (!list.length) { cur = null; ctx.clearRect(0, 0, canvas.width, canvas.height); $("name").textContent = "No photos here yet"; return; }
   const i = list.findIndex(p => p.n === keepName);
-  open(i >= 0 ? i : 0);
+  return open(i >= 0 ? i : 0);
 }
 
 function renderStrip() {
@@ -847,7 +850,9 @@ for (const ev of ["pointerup", "pointerleave", "pointercancel"]) tb.addEventList
 $("back").onclick = () => {
   const f = store.get("folder", "");
   if (homeData.current && f.split("/")[0] !== homeData.current) store.set("folder", `${homeData.current}/Originals`);
-  showPage("clients");
+  // The photo shrinks back into its tile (its moment's, or its own).
+  const name = cur?.name;
+  hero(name && $("canvas"), () => showPage("clients"), () => photoTile(name));
 };
 $("undo").onclick = () => stepHistory(undoStack, redoStack);
 $("redo").onclick = () => stepHistory(redoStack, undoStack);
@@ -946,8 +951,8 @@ function showPage(id) {
   document.body.classList.toggle("editing", id === "review");
   if (id !== "review") document.body.classList.remove("focus");
   if (id === "review") draw();
-  if (id === "clients") openFolder(store.get("folder", ""));
   if (id === "settings") { loadSettings(); loadTaste(); }
+  if (id === "clients") return openFolder(store.get("folder", ""));
 }
 for (const b of document.querySelectorAll(".rail button")) b.onclick = () => showPage(b.dataset.page);
 // The open tab's shape slides to the tab you pick (placed without moving at first).
@@ -1253,7 +1258,7 @@ function momentsFolder(path, client, data, ppl) {
     path: `${client}/@moments/${i + 1}`, todo: !m.best && m.aside < m.frames,
     sub: [plural(m.frames, "frame"), m.best ? `★ ${m.best} Best Of` : m.aside < m.frames ? "" : "All set aside"].filter(Boolean).join(" · "),
     flag: !m.best && m.aside < m.frames ? "No Best Of yet" : "",
-    open: () => editPhoto({ key: m.cover }, "review"),
+    open: from => editPhoto({ key: m.cover }, "review", from),
   }));
   return f;
 }
@@ -1516,7 +1521,7 @@ function renderFolder() {
       ? (!cl.count ? "No photos yet" : !cl.prepared ? `${cl.count} photos · not prepared` : `${cl.count} photos · ${cl.best} Best Of · ${cl.exported} exported`)
       : f.photos ? plural(f.photos, "photo") : "Empty";
     b.dataset.path = f.path;
-    b.onclick = () => f.open ? f.open() : goFolder(f.path, b);
+    b.onclick = () => f.open ? f.open(b.querySelector(".cover img")) : goFolder(f.path, b);
     subs.appendChild(b);
   }
   subs.classList.toggle("moments", folder.virtual === "moments");
@@ -1746,7 +1751,7 @@ function renderFolderPhotos() {
     b.querySelector("img").src = `/file-thumb/${encPath(p.path)}`;
     b.querySelector("span").textContent = p.name;
     b.title = p.name;
-    b.onclick = () => p.key ? editPhoto(p) : showLightbox(i, b.querySelector("img"));
+    b.onclick = () => p.key ? editPhoto(p, undefined, b.querySelector("img")) : showLightbox(i, b.querySelector("img"));
     host.appendChild(b);
   });
 }
@@ -1856,7 +1861,12 @@ const lbGesture = (() => {
 $("lb-reveal").onclick = () => { const p = shownPhotos()[lbIndex]; if (p) api("/api/folders/reveal", { path: p.path }).catch(() => {}); };
 $("lb-edit").onclick = () => { const p = shownPhotos()[lbIndex]; if (p && p.key) editPhoto(p); };
 // tab: the panel tab to open on (the Moments page opens Review, with the moment's frames).
-async function editPhoto(p, tab) {
+// From a tile (from: its <img>), the photo grows out of the tile into the
+// editor. The photo is put on the canvas inside the transition, so it lands on
+// the real thing; the edits follow as soon as they're worked out (as on any
+// photo change). If the preview isn't ready at once (the server makes it the
+// first time), the tile's own picture stands in until it is.
+async function editPhoto(p, tab, from) {
   store.set("photo", p.key); store.set("filter", "all");
   if (tab) store.set("tab", tab);
   if (folder.client !== homeData.current) {
@@ -1864,8 +1874,29 @@ async function editPhoto(p, tab) {
     store.set("page", "review"); location.hash = ""; location.reload(); return;
   }
   closeLightbox();
-  $("filter").value = "all"; showPage("review"); applyFilter(p.key);
-  if (tab) showTab(tab);
+  const show = async () => {
+    if (from) cur = null;   // not the last photo, even for a frame
+    $("filter").value = "all"; showPage("review");
+    if (tab) showTab(tab);
+    const opening = applyFilter(p.key);
+    const ready = await Promise.race([opening.then(() => true), new Promise(r => setTimeout(() => r(false), 120))]);
+    if (ready) drawNow();
+    else if (from?.naturalWidth && !cur) {
+      canvas.width = from.naturalWidth; canvas.height = from.naturalHeight;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(from, 0, 0);
+    }
+  };
+  return hero(from, show, () => $("canvas"));
+}
+// The tile a photo is shown by on the Clients page: its moment's, or its own.
+function photoTile(name) {
+  if (!name) return null;
+  if (folder.virtual === "moments") {
+    const i = folder.moments?.moments?.findIndex(m => (m.keys || []).includes(name)) ?? -1;
+    return i < 0 ? null : document.querySelector(`#folder-subs [data-path="${CSS.escape(`${folder.client}/@moments/${i + 1}`)}"] img`);
+  }
+  const i = shownPhotos().findIndex(q => q.key === name);
+  return i < 0 ? null : $("folder-photos").children[i]?.querySelector("img");
 }
 document.addEventListener("keydown", e => {
   if ($("lightbox").hidden) return;
