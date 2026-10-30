@@ -138,6 +138,24 @@ def moments(photos):
     return out
 
 
+def moments_summary(shoot):
+    """The Moments page: one entry per moment, in shooting order. Its cover is
+    a Best Of pick, else the sharpest frame still in the shoot."""
+    photos, by_key = shoot.photos, shoot.by_key
+    stats = shoot.store.get("analysis.json", {})
+    out = []
+    for m in moments(photos):
+        ps = [by_key[n] for n in m]
+        best = [p["n"] for p in ps if p.get("best")]
+        live = [p["n"] for p in ps if not p.get("aside")]
+        cover = best[0] if best else max(live or m, key=lambda n: stats.get(n, {}).get("sharp", 0))
+        groups = [p["group"] for p in ps if p.get("group")]
+        out.append({"cover": cover, "frames": len(m), "best": len(best), "aside": len(m) - len(live),
+                    "scene": ps[0]["scene"],
+                    "group": max(set(groups), key=groups.count) if groups else ""})
+    return {"ready": bool(photos), "moments": out}
+
+
 def photo_info(shoot, key):
     """What the Review tab shows for one photo: eyes, sharpness within its
     moment, Apple's photo score, any Clean up suggestion, and the moment's

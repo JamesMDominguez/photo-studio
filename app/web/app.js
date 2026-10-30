@@ -1180,6 +1180,24 @@ function peopleFolder(path, client, pid, data) {
   }
   return f;
 }
+// "<client>/@moments" is the Moments page: one tile per burst of frames, its
+// cover the Best Of pick (or the sharpest frame). A tile opens it in Review.
+const MOMENTS_SVG = `<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h11"/></svg>`;
+async function loadClientMoments(client) {
+  try { return await api(`/api/moments?client=${encodeURIComponent(client)}`); } catch { return { ready: false }; }
+}
+const unpicked = data => data.moments.filter(m => !m.best && m.aside < m.frames).length;
+function momentsFolder(path, client, data) {
+  const f = { path, client, virtual: "moments", moments: data, folders: [], photos: [] };
+  if (!data.ready) return f;
+  f.folders = data.moments.map((m, i) => ({
+    name: m.group || `Moment ${i + 1}`, cover: `${client}/Originals/${m.cover}`, icon: MOMENTS_SVG,
+    path: `${client}/@moments/${i + 1}`, todo: !m.best && m.aside < m.frames,
+    sub: [plural(m.frames, "frame"), m.best ? `★ ${m.best} Best Of` : m.aside < m.frames ? "No Best Of yet" : "All set aside"].join(" · "),
+    open: () => editPhoto({ key: m.cover }, "review"),
+  }));
+  return f;
+}
 // Into a folder: the card or tile grows into the folder's page. Back out: the
 // page shrinks into the card or tile you came from.
 function goFolder(path, from) {
@@ -1191,16 +1209,24 @@ function goFolder(path, from) {
   return hero(from, () => openFolder(path), () => $("drop-card"));
 }
 async function openFolder(path) {
-  const m = path.match(/^(.+?)\/@people(?:\/(p\d+))?$/);
+  const m = path.match(/^(.+?)\/@people(?:\/(p\d+))?$/), mo = path.match(/^(.+?)\/@moments$/);
   try {
-    if (m) {
+    if (mo) {
+      folder = momentsFolder(path, mo[1], await loadClientMoments(mo[1]));
+    } else if (m) {
       folder = peopleFolder(path, m[1], m[2], await loadClientPeople(m[1]));
     } else {
       folder = await api(`/api/folders?path=${encodeURIComponent(path)}`);
       // Inside a client, People sits next to its real folders.
       const parts = folder.path.split("/");
       if (parts.length === 1 && parts[0]) {
-        const data = await loadClientPeople(parts[0]);
+        const [data, mom] = await Promise.all([loadClientPeople(parts[0]), loadClientMoments(parts[0])]);
+        if (mom.ready && mom.moments.length) {
+          const open = unpicked(mom);
+          folder.folders.unshift({ name: "Moments", path: `${parts[0]}/@moments`, icon: MOMENTS_SVG,
+                                   cover: `${parts[0]}/Originals/${(mom.moments.find(x => x.best) || mom.moments[0]).cover}`,
+                                   sub: `${plural(mom.moments.length, "moment")}${open ? ` · ${open} without a Best Of` : ""}` });
+        }
         if (data.ready && data.people.length) {
           const named = data.people.filter(q => q.name).length;
           folder.folders.unshift({ name: "People", path: `${parts[0]}/@people`, coverUrl: faceUrl(parts[0], data.people[0].id),
@@ -1354,7 +1380,7 @@ function renderFolder() {
   // Where you are: the way back above the title (Clients › Garcia Family),
   // and the folder you're in as the title.
   const parts = folder.path.split("/");
-  const crumbName = (n, i) => i === 1 ? splitClientName(n).title : n === "@people" ? "People"
+  const crumbName = (n, i) => i === 1 ? splitClientName(n).title : n === "@people" ? "People" : n === "@moments" ? "Moments"
     : folder.virtual && i === parts.length && folder.pid ? personLabel(folder.people, folder.pid) : n;
   const crumbs = $("crumbs");
   crumbs.innerHTML = "";
@@ -1384,7 +1410,8 @@ function renderFolder() {
   for (const f of folder.folders) {
     if (!folder.path && q && !f.name.toLowerCase().includes(q)) continue;
     const b = document.createElement("button");
-    const icon = f.coverUrl ? PEOPLE_SVG : FOLDER_SVG;
+    const icon = f.icon || (f.coverUrl ? PEOPLE_SVG : FOLDER_SVG);
+    if (f.todo) b.classList.add("todo");
     b.innerHTML = `<div class="cover"></div><div class="info">${icon}<div><div class="t"></div><div class="s"></div></div></div>`;
     b.querySelector(".cover").innerHTML = f.cover || f.coverUrl ? `<img alt="" loading="lazy">` : FOLDER_SVG;
     if (f.cover || f.coverUrl) b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`;
@@ -1395,13 +1422,19 @@ function renderFolder() {
       ? (!cl.count ? "No photos yet" : !cl.prepared ? `${cl.count} photos · not prepared` : `${cl.count} photos · ${cl.best} Best Of · ${cl.exported} exported`)
       : f.photos ? plural(f.photos, "photo") : "Empty";
     b.dataset.path = f.path;
-    b.onclick = () => goFolder(f.path, b);
+    b.onclick = () => f.open ? f.open() : goFolder(f.path, b);
     subs.appendChild(b);
   }
+  subs.classList.toggle("moments", folder.virtual === "moments");
   renderClientActions();
   renderPersonBar();
   const bits = [];
   if (cl) bits.push(...[cl.session && longDate(cl.session), plural(cl.count, "photo")].filter(Boolean));
+  else if (folder.virtual === "moments") {
+    if (folder.moments.ready) bits.push(plural(folder.folders.length, "moment"));
+    const open = folder.moments.ready ? unpicked(folder.moments) : 0;
+    if (open) bits.push(`${open} without a Best Of`);
+  }
   else if (folder.virtual && !folder.pid) bits.push(plural(folder.folders.length, "person").replace("persons", "people"));
   else if (folder.folders.length) bits.push(plural(folder.folders.length, "folder"));
   if (folder.photos.length && !cl) bits.push(plural(folder.photos.length, "photo"));
@@ -1560,7 +1593,8 @@ function renderFolderPhotos() {
   host.innerHTML = "";
   const shown = shownPhotos();
   if (!shown.length) {
-    if (folder.virtual && !folder.people.ready) host.innerHTML = `<div class="folder-empty">Run ✨ Prepare again (Export › Shoot in the editor) to find who's in each photo.</div>`;
+    if (folder.virtual === "moments" && !folder.moments.ready) host.innerHTML = `<div class="folder-empty">No photos in this client yet.</div>`;
+    else if (folder.virtual === "people" && !folder.people.ready) host.innerHTML = `<div class="folder-empty">Run ✨ Prepare again (Export › Shoot in the editor) to find who's in each photo.</div>`;
     else if (!folder.photos.length && uploadTarget() && !folder.folders.some(f => f.photos)) {   // an empty client or Originals
       host.innerHTML = `<div class="drop-empty"><b>Drag photos here</b>JPEG photos or a whole folder from your camera card. They're copied into Originals; your files stay where they are.<br><button class="btn primary">Choose photos…</button></div>`;
       host.querySelector("button").onclick = () => $("upload-pick").click();
@@ -1683,14 +1717,17 @@ const lbGesture = (() => {
 })();
 $("lb-reveal").onclick = () => { const p = shownPhotos()[lbIndex]; if (p) api("/api/folders/reveal", { path: p.path }).catch(() => {}); };
 $("lb-edit").onclick = () => { const p = shownPhotos()[lbIndex]; if (p && p.key) editPhoto(p); };
-async function editPhoto(p) {
+// tab: the panel tab to open on (the Moments page opens Review, with the moment's frames).
+async function editPhoto(p, tab) {
   store.set("photo", p.key); store.set("filter", "all");
+  if (tab) store.set("tab", tab);
   if (folder.client !== homeData.current) {
     try { await api("/api/clients/open", { name: folder.client }); } catch { toast("Couldn't open that client"); return; }
     store.set("page", "review"); location.hash = ""; location.reload(); return;
   }
   closeLightbox();
   $("filter").value = "all"; showPage("review"); applyFilter(p.key);
+  if (tab) showTab(tab);
 }
 document.addEventListener("keydown", e => {
   if ($("lightbox").hidden) return;

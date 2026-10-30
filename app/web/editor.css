@@ -651,7 +651,7 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .tiles button { display: flex; flex-direction: column; border: 0; background: var(--row); border-radius: var(--md-sys-shape-corner-large); padding: 0; text-align: left; overflow: hidden;
   box-shadow: 0 1px 2px rgba(31,27,23,.05); transition: box-shadow var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
 .tiles button:hover { box-shadow: 0 10px 28px rgba(31,27,23,.12); transform: translateY(-2px); }
-.tiles .cover { width: 100%; aspect-ratio: 3 / 2; background: var(--sheet); display: grid; place-items: center; }
+.tiles .cover { width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: var(--sheet); display: grid; place-items: center; }
 .tiles .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tiles .cover .i { width: 40px; height: 40px; color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .tiles .info { display: flex; align-items: center; gap: 12px; padding: 13px 18px 15px; min-width: 0; }
@@ -660,6 +660,11 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .tiles .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tiles .t { font: italic 600 var(--md-sys-typescale-title-medium)/1.25 var(--serif); }
 .tiles .s { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
+.tiles.moments { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.tiles.moments .t { font-size: 17px; }
+.tiles.moments .cover img { object-position: 50% 30%; }   /* portrait frames: keep faces in */
+.tiles button.todo { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tiles button.todo .s { color: var(--accent); font-weight: 600; }
 .person-bar { display: flex; align-items: center; gap: 10px; background: var(--row); border-radius: var(--md-sys-shape-corner-large); padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .person-bar[hidden] { display: none; }
 .person-bar input, .person-bar select { border: 1px solid var(--line); background: var(--field); border-radius: var(--md-sys-shape-corner-medium); padding: 8px 10px; font-size: var(--md-sys-typescale-body-medium); }
