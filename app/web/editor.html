@@ -53,8 +53,6 @@
 <nav class="rail" aria-label="Sections">
   <button data-page="clients" aria-current="page">
     <svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Clients</button>
-  <button data-page="guide">
-    <svg class="i" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5M12 6c2-1.5 5-2 8-1.5V19c-3-.5-6 0-8 1.5M12 6v14.5"/></svg>Guide</button>
   <button data-page="settings">
     <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -294,40 +292,6 @@
         <div class="drop-veil" aria-hidden="true"><div><b>Drop photos to add them</b><span id="drop-where"></span></div></div>
         <div class="upload-bar" id="upload-bar" hidden><span id="upload-text"></span><div class="track"><i id="upload-fill"></i></div></div>
         <input type="file" id="upload-pick" accept=".jpg,.jpeg,image/jpeg" multiple hidden>
-      </div>
-    </div>
-  </section>
-
-  <!-- Guide -->
-  <section class="page" id="page-guide" hidden>
-    <div class="page-head">
-      <span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5M12 6c2-1.5 5-2 8-1.5V19c-3-.5-6 0-8 1.5M12 6v14.5"/></svg></span>
-      <h1>Guide</h1>
-    </div>
-    <div class="grid2">
-      <div class="card">
-        <h3>New client</h3>
-        <div class="item"><span class="badge-icon">1</span><div><div class="t">Click ＋ New client</div><div class="s">Name and date, e.g. “Garcia Family - 2026-11-02”.</div></div></div>
-        <div class="item"><span class="badge-icon">2</span><div><div class="t">Copy the photos into Originals</div><div class="s">Finder opens the folder for you. JPEGs from any camera.</div></div></div>
-        <div class="item"><span class="badge-icon">3</span><div><div class="t">Click Prepare</div><div class="s">Scenes, starting edits and Best Of picks, about 1 minute per 100 photos.</div></div></div>
-        <div class="item"><span class="badge-icon">4</span><div><div class="t">Review, group and export</div><div class="s">Check the “Eyes?” photos, set groups, then Export Best Of.</div></div></div>
-      </div>
-      <div class="card">
-        <h3>Editing tips</h3>
-        <div class="item"><div><div class="t">Hazy or washed out</div><div class="s">Blacks to the left (−40 to −80) before darkening.</div></div></div>
-        <div class="item"><div><div class="t">Bright sky behind people</div><div class="s">Highlights −70 to −100, People +15 to +25, Background no lower than −10.</div></div></div>
-        <div class="item"><div><div class="t">Halo around hair</div><div class="s">Keep People and Background within about 35 of each other.</div></div></div>
-        <div class="item"><div><div class="t">Pure-white sky</div><div class="s">Can't be recovered. Crop it, or go bright &amp; airy or black &amp; white.</div></div></div>
-        <div class="item"><div><div class="t">Lens blur</div><div class="s">Background section. Softens what's nearer or farther than the people, using on-device depth; the ground at their feet stays sharp. About 30–60 looks natural.</div></div></div>
-        <div class="item"><div><div class="t">Shortcuts</div><div class="s">← → photos · hold B before · M people outline · C crop</div></div></div>
-      </div>
-      <div class="card">
-        <h3>Masks</h3>
-        <div class="item"><span class="badge-icon">1</span><div><div class="t">Pick an area</div><div class="s">Subject, Everyone, Background, Sky, Trees &amp; grass, Ground, Water, one person, a face part, a gradient you drag on the photo, or a brightness or color range.</div></div></div>
-        <div class="item"><span class="badge-icon">2</span><div><div class="t">Move its sliders</div><div class="s">They change only that area. Show tints the selected mask red.</div></div></div>
-        <div class="item"><span class="badge-icon">3</span><div><div class="t">Refine with “Add an area…”</div><div class="s">Add, Subtract, or Only where both overlap, e.g. Sky only where it's bright. Invert flips any area.</div></div></div>
-        <div class="item"><div><div class="t">Portrait</div><div class="s">Face skin, Eyes, Lips, Teeth, Brows, for everyone or one person (Whose). Smooth skin about 30–60 on Face skin; Whiten about 30–50 on Teeth or Eyes.</div></div></div>
-        <div class="item"><div><div class="t">Each photo keeps its own</div><div class="s">Copy, Paste, Auto, Reset and Apply to whole scene leave masks alone. “Apply masks to whole scene” copies them on purpose; photos with your own masks are skipped.</div></div></div>
       </div>
     </div>
   </section>

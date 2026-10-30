@@ -935,7 +935,7 @@ $("focus").onclick = toggleFocus;
 let currentPage = "clients";
 function showPage(id) {
   if (id === "folders") id = "clients";
-  if (!["clients", "review", "guide", "settings"].includes(id)) id = "clients";   // "home" (the old start page) too
+  if (!["clients", "review", "settings"].includes(id)) id = "clients";   // "home" (the old start page) and "guide" (removed) too
   currentPage = id;
   if (id !== "clients") $("nav-back").hidden = true;   // the editor has its own; set again by renderFolder
   for (const sec of document.querySelectorAll(".page")) sec.hidden = sec.id !== `page-${id}`;

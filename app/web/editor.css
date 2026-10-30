@@ -324,10 +324,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .item .t { font-weight: 600; }
 .item .s { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
 .item .meta { margin-left: auto; text-align: right; font-size: var(--md-sys-typescale-body-small); color: var(--muted); white-space: nowrap; }
-.badge-icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); flex: 0 0 auto; font-weight: 700; }
 .bar { height: 6px; border-radius: var(--md-sys-shape-corner-full); background: var(--accent-soft); overflow: hidden; margin-top: 8px; }
 .bar > i { display: block; height: 100%; background: var(--accent); border-radius: var(--md-sys-shape-corner-full); }
-.grid2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; margin-top: 16px; }
 .due { border: 0; background: var(--accent-soft); color: var(--accent-text); border-radius: var(--md-sys-shape-corner-full); padding: 3px 10px; font: 600 var(--md-sys-typescale-label-medium)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; position: relative; }
 .due.late { background: var(--danger); color: var(--md-sys-color-on-error); }
 .due.soon { background: color-mix(in srgb, var(--accent) 22%, var(--row)); }
@@ -423,7 +421,7 @@ select {
 .rv-moment .star { position: absolute; left: 3px; top: 2px; color: var(--md-sys-color-star); font-size: var(--md-sys-typescale-body-small); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .rv-moment .gone { position: absolute; inset: 0; background: rgba(255,255,255,.55); }
 
-/* Your taste (Guide page) */
+/* Your taste (Settings page) */
 .taste-card { margin-bottom: 16px; }
 .taste-row { display: flex; gap: 12px; align-items: flex-start; background: var(--row); border-radius: var(--md-sys-shape-corner-medium); padding: 12px 14px; margin-top: 8px; }
 .taste-row .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--line); }
@@ -577,7 +575,6 @@ canvas.cropping { cursor: move; }
 @media (prefers-reduced-motion: reduce) { .toast { transition: opacity var(--md-sys-motion-duration-short) linear; transform: translate(-50%, 0); } }
 
 @media (max-width: 1100px) {
-  .grid2 { grid-template-columns: 1fr; }
   .editor { grid-template-columns: 110px 1fr 270px; }
 }
 @media (max-width: 860px) {
