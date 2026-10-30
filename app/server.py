@@ -1180,6 +1180,7 @@ GET_ROUTES = {
     "/api/prepare":      lambda s, q: prepare_status(),
     "/api/export":       lambda s, q: export_status(),
     "/api/people":       lambda s, q: (lambda t: people.summary(t) if t else {"ready": False})(get_shoot(q.get("client")) if "client" in q else s),
+    "/api/coverage":     lambda s, q: (lambda t: people.coverage(t) if t else {"ready": False})(get_shoot(q.get("client")) if "client" in q else s),
     "/api/moments":      lambda s, q: (lambda t: cleanup.moments_summary(t) if t else {"ready": False})(get_shoot(q.get("client")) if "client" in q else s),
     "/api/folders/tree": lambda s, q: {"folders": folder_tree(CLIENTS)},
     "/api/folders":      lambda s, q: folder_listing(q.get("path", "")) or (404, {"error": "not found"}),

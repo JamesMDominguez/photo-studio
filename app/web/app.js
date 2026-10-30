@@ -1444,6 +1444,7 @@ function renderFolder() {
     if (tag) { const s = document.createElement("span"); s.className = "lib-tag"; s.textContent = tag; h.appendChild(s); }
     renderClientStatus(cl);
   }
+  renderCoverage(cl);
   const subs = $("folder-subs");
   subs.innerHTML = "";
   const q = $("search").value.trim().toLowerCase();
@@ -1491,6 +1492,30 @@ function renderFolder() {
   if (folder.photos.length && !cl) bits.push(plural(folder.photos.length, "photo"));
   $("folders-sub").textContent = bits.join(" · ");
   renderFolderPhotos();
+}
+// Coverage (inside a client, once there are Best Of picks): who or what is
+// missing from Best Of. A person opens their page; nothing missing is one quiet line.
+async function renderCoverage(cl) {
+  const host = $("coverage"), path = folder.path;
+  host.hidden = true;
+  if (!cl || !cl.best) return;
+  let c;
+  try { c = await api(`/api/coverage?client=${encodeURIComponent(cl.name)}`); } catch { return; }
+  if (folder.path !== path || !c.ready) return;
+  host.innerHTML = "";
+  host.classList.toggle("ok", !c.issues.length);
+  if (!c.issues.length) {
+    host.textContent = `✓ Everyone is in Best Of${c.people ? ` (${plural(c.people, "person").replace("persons", "people")})` : ""}`;
+  } else {
+    const h = document.createElement("b"); h.textContent = "Before you deliver"; host.appendChild(h);
+    for (const i of c.issues) {
+      const row = document.createElement(i.pid ? "button" : "span");
+      row.className = "cov-item"; row.textContent = i.text;
+      if (i.pid) { row.title = "Show their photos"; row.onclick = () => goFolder(`${cl.name}/@people/${i.pid}`, row); }
+      host.appendChild(row);
+    }
+  }
+  host.hidden = false;
 }
 // Buttons beside the page title: New client at the top, Review/Prepare inside a client.
 function renderClientActions() {

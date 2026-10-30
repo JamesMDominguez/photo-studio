@@ -316,6 +316,41 @@ def summary(shoot):
             "faces": data.get("faces", {})}
 
 
+COVER_MIN = 3   # coverage: fewer Best Of than this for a person, or this many photos of a group with none, is worth a note
+
+
+def coverage(shoot):
+    """Who and what is missing from Best Of, for the client page: people in too
+    few picks, kinds of shot (Dad alone, the grandparents…) taken but not picked,
+    and picks with closed eyes. Quiet when nothing is missing."""
+    d = summary(shoot)
+    best = set(shoot.store.get("best.json", []))
+    if not d.get("ready") or not best:
+        return {"ready": False}
+    aside = shoot.store.get("aside.json", {})
+    least = min(COVER_MIN, max(1, round(len(best) / 4)))   # a small set: only flag someone missing entirely
+    issues = []
+    for q in d["people"]:
+        if q["role"] == "ignore" or not q["count"]:
+            continue
+        n = sum(q["id"] in d["photos"].get(k, []) for k in best)
+        if n < least:
+            who = q["name"] or f"Person {q['id'][1:]}"
+            issues.append({"kind": "person", "pid": q["id"],
+                           "text": f"{who} isn't in any Best Of" if not n else f"{who} is in only {n} Best Of"})
+    shot = collections.Counter(g for k, g in d["suggest"].items() if k not in aside and g != "Group")
+    picked = collections.Counter(d["suggest"][k] for k in best if k in d["suggest"])
+    solo = {(q["name"] or ""): q["id"] for q in d["people"] if q["name"]}
+    for g, n in shot.most_common():
+        if n >= COVER_MIN and not picked[g] and not any(i["kind"] == "person" and i.get("pid") == solo.get(g) for i in issues):
+            issues.append({"kind": "group", "group": g, "pid": solo.get(g),
+                           "text": f"{g + ' alone' if g in solo else g}: {n} taken, none in Best Of"})
+    eyes = sum(1 for k in best if shoot.store.get("flags.json", {}).get(k) == "eyes")
+    if eyes:
+        issues.append({"kind": "eyes", "text": f"{eyes} Best Of may have closed eyes"})
+    return {"ready": True, "people": sum(1 for q in d["people"] if q["role"] != "ignore"), "issues": issues}
+
+
 def cover(shoot, pid):
     """(photo key, face box) for a person's clearest face."""
     data = shoot.store.get("people.json", {"people": []})
