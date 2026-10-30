@@ -150,7 +150,7 @@ def moments_summary(shoot):
         live = [p["n"] for p in ps if not p.get("aside")]
         cover = best[0] if best else max(live or m, key=lambda n: stats.get(n, {}).get("sharp", 0))
         groups = [p["group"] for p in ps if p.get("group")]
-        out.append({"cover": cover, "frames": len(m), "best": len(best), "aside": len(m) - len(live),
+        out.append({"cover": cover, "frames": len(m), "keys": m, "best": len(best), "aside": len(m) - len(live),
                     "scene": ps[0]["scene"],
                     "group": max(set(groups), key=groups.count) if groups else ""})
     return {"ready": bool(photos), "moments": out}

@@ -1187,11 +1187,23 @@ async function loadClientMoments(client) {
   try { return await api(`/api/moments?client=${encodeURIComponent(client)}`); } catch { return { ready: false }; }
 }
 const unpicked = data => data.moments.filter(m => !m.best && m.aside < m.frames).length;
-function momentsFolder(path, client, data) {
+// A moment's name: its group ("Family of four") once people are tagged; before
+// that, who's in it from the faces Prepare found ("Mom & Dad", "4 people", "Candid").
+function momentName(m, i, ppl) {
+  if (m.group) return m.group;
+  if (!ppl?.ready) return `Moment ${i + 1}`;
+  const skip = new Set(ppl.people.filter(q => q.role === "ignore").map(q => q.id));
+  const ids = [...new Set((m.keys || []).flatMap(k => ppl.photos[k] || []))].filter(id => !skip.has(id));
+  if (!ids.length) return "Candid";   // no faces to the camera: a toss, a walk away
+  const names = ids.map(id => ppl.people.find(q => q.id === id)?.name).filter(Boolean);
+  if (names.length === ids.length && ids.length <= 3) return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
+  return ids.length === 1 ? "Just one person" : plural(ids.length, "person").replace("persons", "people");
+}
+function momentsFolder(path, client, data, ppl) {
   const f = { path, client, virtual: "moments", moments: data, folders: [], photos: [] };
   if (!data.ready) return f;
   f.folders = data.moments.map((m, i) => ({
-    name: m.group || `Moment ${i + 1}`, cover: `${client}/Originals/${m.cover}`, icon: MOMENTS_SVG,
+    name: momentName(m, i, ppl), cover: `${client}/Originals/${m.cover}`, icon: MOMENTS_SVG,
     path: `${client}/@moments/${i + 1}`, todo: !m.best && m.aside < m.frames,
     sub: [plural(m.frames, "frame"), m.best ? `★ ${m.best} Best Of` : m.aside < m.frames ? "" : "All set aside"].filter(Boolean).join(" · "),
     flag: !m.best && m.aside < m.frames ? "No Best Of yet" : "",
@@ -1213,7 +1225,8 @@ async function openFolder(path) {
   const m = path.match(/^(.+?)\/@people(?:\/(p\d+))?$/), mo = path.match(/^(.+?)\/@moments$/);
   try {
     if (mo) {
-      folder = momentsFolder(path, mo[1], await loadClientMoments(mo[1]));
+      const [data, ppl] = await Promise.all([loadClientMoments(mo[1]), loadClientPeople(mo[1])]);
+      folder = momentsFolder(path, mo[1], data, ppl);
     } else if (m) {
       folder = peopleFolder(path, m[1], m[2], await loadClientPeople(m[1]));
     } else {
