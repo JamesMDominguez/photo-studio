@@ -669,6 +669,8 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .tiles button.photo .info { position: absolute; inset: auto 0 0 0; padding: 48px 16px 14px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.74)); }
 .tiles button.photo .info .i { display: none; }
 .tiles button.photo .s { color: rgba(255,255,255,.88); }
+.tiles .cover .faces { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--row); }
+.tiles .cover .faces > div { position: relative; overflow: hidden; }   /* each face fills its cell (img is pinned by the cover rules) */
 .tiles .flag { position: absolute; top: 10px; right: 10px; padding: 5px 11px; border-radius: 999px; background: var(--row); color: var(--accent); font-size: var(--md-sys-typescale-body-small); font-weight: 600; }
 .tiles button.todo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--accent); pointer-events: none; }   /* over the photo (an outline sits under it in Safari) */
 .person-bar { display: flex; align-items: center; gap: 10px; background: var(--row); border-radius: var(--md-sys-shape-corner-large); padding: 10px 14px; margin-bottom: 16px; flex-wrap: wrap; }

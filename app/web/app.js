@@ -1230,7 +1230,8 @@ async function openFolder(path) {
         }
         if (data.ready && data.people.length) {
           const named = data.people.filter(q => q.name).length;
-          folder.folders.unshift({ name: "People", path: `${parts[0]}/@people`, coverUrl: faceUrl(parts[0], data.people[0].id),
+          const faces = data.people.filter(q => q.role !== "ignore").slice(0, 6).map(q => faceUrl(parts[0], q.id, 240));
+          folder.folders.unshift({ name: "People", path: `${parts[0]}/@people`, coverUrl: faceUrl(parts[0], data.people[0].id), faces,
                                    sub: `${plural(data.people.length, "person").replace("persons", "people")}${named < data.people.length ? ` · ${data.people.length - named} to name` : ""}` });
         }
       }
@@ -1428,6 +1429,13 @@ function renderFolder() {
     b.innerHTML = `<div class="cover"></div><div class="info">${icon}<div><div class="t"></div><div class="s"></div></div></div>`;
     b.querySelector(".cover").innerHTML = f.cover || f.coverUrl ? `<img alt="" loading="lazy">` : FOLDER_SVG;
     if (f.cover || f.coverUrl) { b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`; b.classList.add("photo"); }
+    // People: up to six faces in a grid (one face blown up to the whole card looked soft).
+    if (f.faces && f.faces.length > 1) {
+      const g = document.createElement("div"); g.className = "faces";
+      g.style.gridTemplateRows = `repeat(${Math.ceil(f.faces.length / 2)}, 1fr)`;
+      for (const u of f.faces) { const c = document.createElement("div"); c.innerHTML = `<img alt="" loading="lazy">`; c.firstChild.src = u; g.appendChild(c); }
+      b.querySelector(".cover").replaceChildren(g);
+    }
     if (f.flag) { const fl = document.createElement("span"); fl.className = "flag"; fl.textContent = f.flag; b.querySelector(".cover").appendChild(fl); }
     b.querySelector(".t").textContent = f.name;
     // At the top level these are clients: show where each shoot stands.
