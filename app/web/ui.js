@@ -37,11 +37,11 @@ export function toast(msg, action) {
   }
   t.classList.toggle("has-action", !!action);
   t.classList.add("show");
-  toast.wait = action ? 6000 : 2200;
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), toast.wait);
+  toast.wait = action?.stay ? 0 : action ? 6000 : 2200;   // stay: until its button is used
+  clearTimeout(toast.t); if (toast.wait) toast.t = setTimeout(() => t.classList.remove("show"), toast.wait);
 }
 $("toast").onmouseenter = () => clearTimeout(toast.t);
-$("toast").onmouseleave = () => { toast.t = setTimeout(() => $("toast").classList.remove("show"), toast.wait || 2200); };
+$("toast").onmouseleave = () => { if (toast.wait !== 0) toast.t = setTimeout(() => $("toast").classList.remove("show"), toast.wait || 2200); };
 
 // Shapes (M3 Expressive) as a radius that changes with the angle, so any two
 // can morph: points around a centre, joined by smooth curves.

@@ -2358,6 +2358,17 @@ async function checkVersion() {
   if (v.page !== was.page || v.server !== was.server) liveCode({ what: "page" });
   else if (v.css !== was.css) liveCode({ what: "css" });
 }
+// The Mac app itself was rebuilt (desktop/build.sh): it calls this, and keeps
+// calling it after reloads, until you restart. The page and engine don't need
+// this; they update themselves (below).
+window.appRebuilt = () => toast("Photo Studio has an update", { label: "Restart", stay: true, run: restartApp });
+async function restartApp() {
+  let busy = false;
+  try { busy = (await api("/api/busy")).busy; } catch {}
+  if (busy && !(await askYesNo("Restart now?", "Something is still running (Prepare, Clean up or an export). Restarting stops it; you can start it again afterwards.", "Restart", true)))
+    return window.appRebuilt();
+  window.webkit?.messageHandlers?.restart?.postMessage(1);
+}
 // Photo Studio's own code changed (see watch_code() in server.py).
 function liveCode(d) {
   if (d.what === "css") {

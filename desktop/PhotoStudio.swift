@@ -24,12 +24,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     var status: NSTextField!
     var server: Process?          // the server this app started (nil if it was already running)
     var quitting = false
+    var builtAt: Date?            // when this copy of the app was built (see watchForRebuild)
+    var rebuilt = false
 
     // MARK: launch and quit
 
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenus()
         buildWindow()
+        watchForRebuild()
         if serverAnswers() {
             show()
         } else {
@@ -182,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "theme")   // the page's Appearance choice
+        config.userContentController.add(self, name: "restart") // the page's Restart button (after a rebuild)
         config.websiteDataStore = .default()          // remembers the open client, photo and tab
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
         web = WKWebView(frame: window.contentView!.bounds, configuration: config)
@@ -267,9 +271,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     /// The page's Appearance button (Light, Dark, Match Mac): remembered, so
     /// the next launch's start screen and title bar are right from the start.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "restart" { restart(); return }
         guard message.name == "theme", let theme = message.body as? String else { return }
         UserDefaults.standard.set(theme, forKey: "theme")
         applyTheme(theme)
+    }
+
+    // MARK: updates
+
+    // The page and engine update themselves (watch_code() in server.py); only this
+    // app itself needs a restart, after desktop/build.sh rebuilds it. The build
+    // signs the app last, so the signature's date is when it was built: when it
+    // moves on, the page offers a Restart button (window.appRebuilt in app.js).
+    func signedAt() -> Date? {
+        let f = Bundle.main.bundleURL.appendingPathComponent("Contents/_CodeSignature/CodeResources").path
+        return (try? FileManager.default.attributesOfItem(atPath: f))?[.modificationDate] as? Date
+    }
+
+    func watchForRebuild() {
+        builtAt = signedAt()
+        Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in
+            guard !self.rebuilt, let was = self.builtAt, let now = self.signedAt(), now > was else { return }
+            self.rebuilt = true
+            self.offerRestart()
+        }
+    }
+
+    func offerRestart() {
+        guard rebuilt else { return }
+        web.evaluateJavaScript("window.appRebuilt && window.appRebuilt()")
+    }
+
+    /// Quit, then open the app again once this copy has gone (the new build).
+    @objc func restart() {
+        let me = ProcessInfo.processInfo.processIdentifier
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "while kill -0 \(me) 2>/dev/null; do sleep 0.2; done; open \"$0\"", Bundle.main.bundleURL.path]
+        try? p.run()
+        NSApp.terminate(nil)
     }
 
     func applyTheme(_ theme: String) {
@@ -281,6 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.isHidden = false
+        offerRestart()   // again after a reload, if the app was rebuilt
         guard !loading.isHidden else { return }
         // Fade the start-up screen out over the editor.
         NSAnimationContext.runAnimationGroup({ ctx in
@@ -373,6 +414,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
             .separator(),
+            item("Restart Photo Studio", #selector(restart)),
             item("Quit Photo Studio", #selector(NSApplication.terminate(_:)), "q"),
         ])
         menu("File", [

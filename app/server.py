@@ -1224,6 +1224,7 @@ GET_ROUTES = {
     "/api/deliver":      lambda s, q: deliver_status(s),
     "/api/extras":       lambda s, q: extras.status(),
     "/api/version":      lambda s, q: code_version(),
+    "/api/busy":         lambda s, q: {"busy": busy()},
     "/api/settings":     lambda s, q: settings_status(),
     "/api/clients":      lambda s, q: {"clients": list_clients(), "current": s.name if s else None},
     "/api/photos":       lambda s, q: {"photos": s.refresh(), "client": s.name} if s else {"photos": [], "client": None},
