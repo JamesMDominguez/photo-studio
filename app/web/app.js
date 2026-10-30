@@ -1228,10 +1228,23 @@ async function openFolder(path) {
                                    cover: `${parts[0]}/Originals/${(mom.moments.find(x => x.best) || mom.moments[0]).cover}`,
                                    sub: `${plural(mom.moments.length, "moment")}${open ? ` · ${open} without a Best Of` : ""}` });
         }
+        // Originals and Exports each get a look of their own (one photo each looked the same):
+        // Originals is a contact sheet from across the shoot, Exports one finished print.
+        const cl = homeData.clients.find(c => c.name === parts[0]);
+        for (const f of folder.folders) {
+          if (f.name === "Originals" && mom.ready && mom.moments.length >= 9) {
+            const n = mom.moments.length, pick = [...Array(9)].map((_, i) => mom.moments[Math.round(i * (n - 1) / 8)].cover);
+            f.mosaic = { urls: pick.map(k => `/file-thumb/${encPath(`${parts[0]}/Originals/${k}`)}`), cols: 3 };
+          }
+          if (f.name === "Exports" && f.cover) {
+            f.print = true;
+            f.flag = cl?.stale ? `${cl.stale} to re-export` : cl?.best && cl.exported >= cl.best ? "Ready to send" : "";
+          }
+        }
         if (data.ready && data.people.length) {
           const named = data.people.filter(q => q.name).length;
           const faces = data.people.filter(q => q.role !== "ignore").slice(0, 6).map(q => faceUrl(parts[0], q.id, 240));
-          folder.folders.unshift({ name: "People", path: `${parts[0]}/@people`, coverUrl: faceUrl(parts[0], data.people[0].id), faces,
+          folder.folders.unshift({ name: "People", path: `${parts[0]}/@people`, coverUrl: faceUrl(parts[0], data.people[0].id), mosaic: { urls: faces, cols: 2 },
                                    sub: `${plural(data.people.length, "person").replace("persons", "people")}${named < data.people.length ? ` · ${data.people.length - named} to name` : ""}` });
         }
       }
@@ -1429,13 +1442,16 @@ function renderFolder() {
     b.innerHTML = `<div class="cover"></div><div class="info">${icon}<div><div class="t"></div><div class="s"></div></div></div>`;
     b.querySelector(".cover").innerHTML = f.cover || f.coverUrl ? `<img alt="" loading="lazy">` : FOLDER_SVG;
     if (f.cover || f.coverUrl) { b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`; b.classList.add("photo"); }
-    // People: up to six faces in a grid (one face blown up to the whole card looked soft).
-    if (f.faces && f.faces.length > 1) {
-      const g = document.createElement("div"); g.className = "faces";
-      g.style.gridTemplateRows = `repeat(${Math.ceil(f.faces.length / 2)}, 1fr)`;
-      for (const u of f.faces) { const c = document.createElement("div"); c.innerHTML = `<img alt="" loading="lazy">`; c.firstChild.src = u; g.appendChild(c); }
+    // A grid of photos in place of one: People's faces (one face blown up looked soft),
+    // Originals' contact sheet.
+    if (f.mosaic && f.mosaic.urls.length > 1) {
+      const { urls, cols } = f.mosaic, g = document.createElement("div"); g.className = "mosaic";
+      g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      g.style.gridTemplateRows = `repeat(${Math.ceil(urls.length / cols)}, 1fr)`;
+      for (const u of urls) { const c = document.createElement("div"); c.innerHTML = `<img alt="" loading="lazy">`; c.firstChild.src = u; g.appendChild(c); }
       b.querySelector(".cover").replaceChildren(g);
     }
+    if (f.print) b.classList.add("print");
     if (f.flag) { const fl = document.createElement("span"); fl.className = "flag"; fl.textContent = f.flag; b.querySelector(".cover").appendChild(fl); }
     b.querySelector(".t").textContent = f.name;
     // At the top level these are clients: show where each shoot stands.
