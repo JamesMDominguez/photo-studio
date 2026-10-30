@@ -712,8 +712,8 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 .lib-card { display: flex; flex-direction: column; background: var(--row); border-radius: var(--md-sys-shape-corner-large); overflow: hidden; cursor: pointer;
   box-shadow: 0 1px 2px rgba(31,27,23,.05); transition: box-shadow var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
 .lib-card:hover { box-shadow: 0 10px 28px rgba(31,27,23,.12); transform: translateY(-2px); }
-.lib-cover { aspect-ratio: 3 / 2; background: var(--sheet); display: grid; place-items: center; overflow: hidden; }
-.lib-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-standard); }
+.lib-cover { position: relative; aspect-ratio: 3 / 2; background: var(--sheet); display: grid; place-items: center; overflow: hidden; }
+.lib-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-standard); }
 .lib-card:hover .lib-cover img { transform: scale(1.03); }
 .lib-cover .i { width: 44px; height: 44px; color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .lib-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 16px; }
@@ -730,6 +730,13 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 .lib-tag { font: 600 var(--md-sys-typescale-label-small)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-small); padding: 1px 6px; flex: none; }
 .lib-meta { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
+/* Cover photo: taller, with the name and date in white over a soft fade (matches the folder cards). */
+.lib-card.photo .lib-cover { aspect-ratio: 5 / 4; }
+.lib-cap { position: absolute; inset: auto 0 0 0; padding: 56px 18px 14px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.74)); }
+.lib-cap h3 { margin: 0; }
+.lib-cap .lib-title { color: #fff; }
+.lib-cap .lib-tag { color: #fff; border-color: rgba(255,255,255,.6); }
+.lib-cap .lib-meta { color: rgba(255,255,255,.88); margin-top: 2px; }
 .lib-progress { margin-top: 6px; }
 .lib-progress .bar { height: 4px; border-radius: var(--md-sys-shape-corner-full); background: var(--sheet); overflow: hidden; }
 .lib-progress .bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }

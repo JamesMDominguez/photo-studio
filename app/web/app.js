@@ -1290,6 +1290,13 @@ function libCard(cl) {
   if (tag) { const s = document.createElement("span"); s.className = "lib-tag"; s.textContent = tag; t.appendChild(s); }
   t.title = cl.name;
   card.querySelector(".lib-meta").textContent = [cl.session && longDate(cl.session), plural(cl.count, "photo")].filter(Boolean).join(" · ");
+  // With a cover photo, the name and date sit on it over a soft fade (like the folder cards).
+  if (cl.cover) {
+    const cap = document.createElement("div"); cap.className = "lib-cap";
+    cap.append(card.querySelector("h3"), card.querySelector(".lib-meta"));
+    cover.appendChild(cap);
+    card.classList.add("photo");
+  }
   // Progress: Best Of photos you've edited by hand, then exported.
   const prog = card.querySelector(".lib-progress"), txt = card.querySelector(".lib-prog-text");
   if (cl.delivered) {
