@@ -1021,8 +1021,8 @@ dialog.modal[open]::backdrop { animation: md-fade var(--md-sys-motion-spring-def
 
 /* Hero transitions (hero() in app.js): the clicked thing grows into the new
    screen on the default spring; everything else cross-fades. */
-::view-transition-group(hero) { animation-duration: var(--md-sys-motion-spring-default-spatial-duration); animation-timing-function: var(--md-sys-motion-spring-default-spatial); }
-::view-transition-old(hero), ::view-transition-new(hero) { height: 100%; width: 100%; object-fit: cover; border-radius: var(--md-sys-shape-corner-large); overflow: hidden; }
+::view-transition-group(*.hero) { animation-duration: var(--md-sys-motion-spring-default-spatial-duration); animation-timing-function: var(--md-sys-motion-spring-default-spatial); }
+::view-transition-old(*.hero), ::view-transition-new(*.hero) { height: 100%; width: 100%; object-fit: cover; border-radius: var(--md-sys-shape-corner-large); overflow: hidden; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--md-sys-motion-spring-default-effects-duration); }
 .lightbox.hero-in, .lightbox.hero-in img { animation: none; }
 .lightbox img { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }

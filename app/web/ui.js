@@ -118,17 +118,25 @@ export function morphFace(el, role) {
 // Hero transition (M3 Expressive): what you clicked grows into what replaces it
 // (and back), with the browser's view transitions. find() gives the element on
 // the new screen. Without view transitions, or with Reduce motion, it just changes.
-export async function hero(from, change, find) {
-  if (!document.startViewTransition || reduceMotion() || !from?.isConnected) return change();
-  let to = null;
-  from.style.viewTransitionName = "hero";
+export function hero(from, change, find) {
+  return heroes(from ? [from] : [], change, () => [find?.()]);
+}
+// The same for several at once: froms[i] grows into find()[i] (a contact sheet
+// unfolding into the photos it stands for). Ones with no partner just fade.
+export async function heroes(froms, change, find) {
+  froms = froms.filter(el => el?.isConnected);
+  if (!document.startViewTransition || reduceMotion() || !froms.length) return change();
+  let tos = [];
+  const tag = (el, i) => { el.style.viewTransitionName = `hero-${i}`; el.style.viewTransitionClass = "hero"; };
+  const untag = el => { if (el) el.style.viewTransitionName = el.style.viewTransitionClass = ""; };
+  froms.forEach(tag);
   const vt = document.startViewTransition(async () => {
-    from.style.viewTransitionName = "";
+    froms.forEach(untag);
     await change();
-    to = find?.();
-    if (to) to.style.viewTransitionName = "hero";
+    tos = (find?.() || []).slice(0, froms.length);
+    tos.forEach((el, i) => el && tag(el, i));
   });
-  try { await vt.finished; } catch {} finally { if (to) to.style.viewTransitionName = ""; }
+  try { await vt.finished; } catch {} finally { tos.forEach(untag); }
 }
 
 // Loading indicator (M3 Expressive): a shape that keeps changing (soft burst,

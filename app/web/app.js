@@ -1,6 +1,6 @@
 // Photo Studio editor: pages, editing, masks, people, home.
 import { LOOK_KEYS, AI_KEYS, faceSource, SCENE_PARTS, params, partWeight, maskWeight, adjConsts, grainNoise, sm, lookCenter, renderPixels, geo, fillScale, LENS_SIGMAS, lensImage } from "./render.js";
-import { $, enc, esc, plural, isoDay, plusDays, store, api, loadImage, toast, SPRING, spring, faceEl, morphFace, hero, reduceMotion, loader, sliderButton, showProgress, modal, tell, askYesNo, menuSelect } from "./ui.js";
+import { $, enc, esc, plural, isoDay, plusDays, store, api, loadImage, toast, SPRING, spring, faceEl, morphFace, hero, heroes, reduceMotion, loader, sliderButton, showProgress, modal, tell, askYesNo, menuSelect } from "./ui.js";
 
 // Slider layout. "ai" sliders only touch people or background.
 const SECTIONS = [
@@ -1264,13 +1264,33 @@ function momentsFolder(path, client, data, ppl) {
 }
 // Into a folder: the card or tile grows into the folder's page. Back out: the
 // page shrinks into the card or tile you came from.
+// Originals' contact sheet unfolds instead: its photos fly to the first ones in
+// the grid, and the grid's first ones fold back into it.
 function goFolder(path, from) {
   const was = folder?.path || "", depth = path ? path.split("/").length : 0;
+  const cells = tile => [...(tile?.querySelectorAll(".mosaic img") || [])];
   if (!from && was.startsWith(path ? path + "/" : "") && was !== path) {
     const child = was.split("/").slice(0, depth + 1).join("/");
-    return hero($("drop-card"), () => openFolder(path), () => document.querySelector(`[data-path="${CSS.escape(child)}"]`));
+    const tile = () => document.querySelector(`[data-path="${CSS.escape(child)}"]`);
+    if (was === child && /\/Originals$/.test(child)) return heroes(gridShown(9), () => openFolder(path), () => cells(tile()));
+    return hero($("drop-card"), () => openFolder(path), tile);
+  }
+  if (cells(from).length && /\/Originals$/.test(path)) {
+    const open = async () => {   // the photos they land on, decoded (but not waiting long)
+      await openFolder(path);
+      await Promise.race([Promise.all(gridShown(9).map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 250))]);
+    };
+    return heroes(cells(from), open, () => gridShown(9));
   }
   return hero(from, () => openFolder(path), () => $("drop-card"));
+}
+// The first n photo tiles on screen in the folder's grid.
+function gridShown(n) {
+  const h = innerHeight;
+  return [...$("folder-photos").querySelectorAll(":scope > button img")].filter(im => {
+    const r = im.getBoundingClientRect();
+    return r.bottom > 0 && r.top < h;
+  }).slice(0, n);
 }
 async function openFolder(path) {
   const m = path.match(/^(.+?)\/@people(?:\/(p\d+))?$/), mo = path.match(/^(.+?)\/@moments$/);
@@ -1747,7 +1767,7 @@ function renderFolderPhotos() {
   }
   shown.forEach((p, i) => {
     const b = document.createElement("button");
-    b.innerHTML = `<img alt="" loading="lazy"><span></span>`;
+    b.innerHTML = `<img alt="" loading="${i < 24 ? "eager" : "lazy"}"><span></span>`;   // the first ones in at once (they're what the contact sheet unfolds into)
     b.querySelector("img").src = `/file-thumb/${encPath(p.path)}`;
     b.querySelector("span").textContent = p.name;
     b.title = p.name;
