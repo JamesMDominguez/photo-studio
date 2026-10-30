@@ -9,11 +9,15 @@ from PIL import Image
 
 import paths
 import people
+import segments
 import taste
 from render import LUMA, refine_mask, render, settings_to_params
 
 EYES = os.path.join(paths.BIN, "eyes")
 AESTHETICS = os.path.join(paths.BIN, "aesthetics")
+HORIZON = os.path.join(paths.BIN, "horizon")
+TILT_MIN, TILT_MAX = 0.5, 6.0   # straighten tilts in this range (degrees); smaller is fine, bigger is on purpose
+TILT_AGREE = 1.5                # Vision's horizon and the water line must agree this closely
 BURST_GAP = 6    # seconds between frames that still count as one burst
 
 # ---------------------------------------------------------------------------
@@ -197,6 +201,68 @@ def photo_scores(shoot, keys):
     return out
 
 
+def horizon_tilts(shoot, keys):
+    """Vision's horizon tilt per photo (degrees, right side up = +), or none."""
+    out = {}
+    if not os.path.exists(HORIZON):
+        return out
+    for i in range(0, len(keys), 40):
+        by_path = {shoot.preview(k): k for k in keys[i:i + 40]}
+        try:
+            res = subprocess.run(["nice", "-n", "10", HORIZON] + list(by_path), capture_output=True, text=True, timeout=600)
+        except (subprocess.SubprocessError, OSError):
+            return out
+        for line in res.stdout.splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("file") in by_path and r.get("angle") is not None:
+                out[by_path[r["file"]]] = -r["angle"]   # Vision's angle is the other way round
+    return out
+
+
+def water_tilt(shoot, key):
+    """Tilt of the top edge of the water (degrees, right side up = +) from the
+    scene model, or None when there's no long, straight water line."""
+    lp = segments.scene_labels(shoot, key)
+    if not lp:
+        return None
+    lab = np.asarray(Image.open(lp))
+    hit = np.isin(lab, [segments.LABELS.index(n) for n in segments.SCENE_AREAS["water"]])
+    n = lab.shape[1]
+    cols = np.where(hit.any(0))[0]
+    if len(cols) < 0.6 * n:
+        return None
+    ys = np.array([np.where(hit[:, c])[0].min() for c in cols], float)
+    A = np.stack([cols, np.ones_like(cols)], 1).astype(float)
+    for _ in range(2):   # drop columns far off the line (a head, a branch) and refit
+        k, b = np.linalg.lstsq(A, ys, rcond=None)[0]
+        res = ys - A @ [k, b]
+        keep = np.abs(res) < max(3, 2.5 * res.std())
+        A, ys = A[keep], ys[keep]
+    if len(ys) < 0.5 * n or res[keep].std() > 0.025 * n:
+        return None
+    W, H = Image.open(shoot.preview(key)).size
+    return float(-np.degrees(np.arctan(k * H / W)))   # the map squeezes the photo to a square
+
+
+def straighten(shoot, keys, tick=lambda: None):
+    """Straighten settings ({photo: angle in tenths of a degree}) for tilted
+    horizons over water. Vision alone is fooled by sloping hills and tree lines,
+    so the water's own edge has to agree; forests and fields are left alone."""
+    out = {}
+    tilts = horizon_tilts(shoot, keys)
+    for k in keys:
+        a = tilts.get(k)
+        if a is not None and TILT_MIN <= abs(a) <= TILT_MAX:
+            w = water_tilt(shoot, k)
+            if w is not None and abs(w - a) <= TILT_AGREE:
+                out[k] = int(round(a * 10))
+        tick()
+    return out
+
+
 def run(shoot, redo_picks=False, on_phase=None, on_tick=None, get_shoot=None):
     phase = on_phase or (lambda name, total: None)
     tick = on_tick or (lambda: None)
@@ -238,6 +304,8 @@ def run(shoot, redo_picks=False, on_phase=None, on_tick=None, get_shoot=None):
     with shoot.lock:
         edits = shoot.edits()
     todo = [k for k in keys if k not in edits]
+    phase("Straightening horizons", len(todo))
+    tilted = straighten(shoot, todo, tick)
     phase("Applying starting edits", len(todo))
     new = {}
     started = {}   # what each photo started with, to learn from your changes
@@ -258,6 +326,8 @@ def run(shoot, redo_picks=False, on_phase=None, on_tick=None, get_shoot=None):
                 ev = 2.2 * np.log2(max(scene_mean, 0.05) / max(r["mean"], 0.05))
                 s["exposure"] = int(round(s.get("exposure", 0) + np.clip(ev / 1.5 * 100 * 0.5, -15, 15)))
             s = haze_fix(shoot, r["n"], s)
+            if r["n"] in tilted:
+                s["angle"] = tilted[r["n"]]
             new[r["n"]] = {k: int(v) for k, v in s.items() if v}
             started[r["n"]] = {"kind": kind, "s": new[r["n"]]}
             tick()

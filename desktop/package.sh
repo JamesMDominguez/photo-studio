@@ -55,7 +55,7 @@ E="$RES/engine"
 mkdir -p "$E/bin" "$E/models"
 cp "$ENGINE_SRC"/*.py "$E/" && cp "$HERE/fine-edges.lock" "$E/"
 cp -R "$ENGINE_SRC/web" "$E/web"
-for t in vision-mask eyes faces segments landmarks depth scene; do
+for t in vision-mask eyes faces segments landmarks depth scene horizon; do
   swiftc -O "$ENGINE_SRC/swift/$t.swift" -o "$E/bin/$t" -target arm64-apple-macos14
 done
 swiftc -O -parse-as-library "$ENGINE_SRC/swift/aesthetics.swift" -o "$E/bin/aesthetics" -target arm64-apple-macos26
