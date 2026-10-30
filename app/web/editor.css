@@ -651,8 +651,9 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .tiles button { display: flex; flex-direction: column; border: 0; background: var(--row); border-radius: var(--md-sys-shape-corner-large); padding: 0; text-align: left; overflow: hidden;
   box-shadow: 0 1px 2px rgba(31,27,23,.05); transition: box-shadow var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
 .tiles button:hover { box-shadow: 0 10px 28px rgba(31,27,23,.12); transform: translateY(-2px); }
-.tiles .cover { width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: var(--sheet); display: grid; place-items: center; }
-.tiles .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tiles .cover { position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: var(--sheet); display: grid; place-items: center; }
+/* Pinned to the cover's box: Safari (the Mac app) sizes a percentage height from the photo itself, so portraits showed only a strip. */
+.tiles .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .tiles .cover .i { width: 40px; height: 40px; color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .tiles .info { display: flex; align-items: center; gap: 12px; padding: 13px 18px 15px; min-width: 0; }
 .tiles .info > div { min-width: 0; }
