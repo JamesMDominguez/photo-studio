@@ -239,6 +239,45 @@ for (const i of document.querySelectorAll('.row input[type="range"]')) makeSlide
 
 // Progress, updated in place: text, then a wavy bar when how far is known
 // (frac 0..1), or the loading indicator when it isn't.
+// A <select> shown as the app's own menu (the system dropdown looked out of place).
+// The select stays, hidden, as the value: code that reads .value, sets it, refills
+// its options or listens for "change" keeps working.
+export function menuSelect(sel) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "role-btn pick-btn"; b.setAttribute("aria-haspopup", "menu");
+  b.setAttribute("aria-label", sel.getAttribute("aria-label") || "");
+  const show = () => {
+    const o = sel.options[sel.selectedIndex];
+    b.dataset.role = sel.value;
+    b.innerHTML = `<span></span><span class="caret">▾</span>`;
+    b.firstChild.textContent = o ? o.textContent : "";
+    b.disabled = sel.disabled;
+  };
+  const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  Object.defineProperty(sel, "value", { get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); show(); } });
+  new MutationObserver(show).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+  sel.addEventListener("change", show);
+  b.onclick = e => {
+    e.stopPropagation();
+    const old = document.querySelector(".menu"); if (old) { old.remove(); if (old.owner === b) return; }
+    const m = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu"); m.owner = b;
+    const r = b.getBoundingClientRect();
+    m.style.left = `${r.left + scrollX}px`; m.style.top = `${r.bottom + scrollY + 6}px`; m.style.minWidth = `${Math.max(200, r.width)}px`;
+    for (const o of sel.options) {
+      if (o.value === "" || o.disabled) continue;   // "Add an area…"-style prompts are the button's label, not a choice
+      const it = document.createElement("button"); it.setAttribute("role", "menuitemradio"); it.setAttribute("aria-checked", o.value === sel.value);
+      it.textContent = o.textContent;
+      it.onclick = () => { m.remove(); if (o.value !== sel.value) { desc.set.call(sel, o.value); sel.dispatchEvent(new Event("change")); } show(); };
+      m.appendChild(it);
+    }
+    document.body.appendChild(m);
+  };
+  sel.hidden = true;
+  sel.after(b);
+  show();
+  return b;
+}
+
 export function showProgress(el, text, frac) {
   let t = el.querySelector(":scope > .ptext");
   if (!t) { el.innerHTML = `<span class="ptext"></span>`; t = el.firstChild; }

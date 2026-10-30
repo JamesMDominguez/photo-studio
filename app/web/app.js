@@ -1,6 +1,6 @@
 // Photo Studio editor: pages, editing, masks, people, home.
 import { LOOK_KEYS, AI_KEYS, faceSource, SCENE_PARTS, params, partWeight, maskWeight, adjConsts, grainNoise, sm, lookCenter, renderPixels, geo, fillScale, LENS_SIGMAS, lensImage } from "./render.js";
-import { $, enc, esc, plural, isoDay, plusDays, store, api, loadImage, toast, SPRING, spring, faceEl, morphFace, hero, reduceMotion, loader, sliderButton, showProgress, modal, tell, askYesNo } from "./ui.js";
+import { $, enc, esc, plural, isoDay, plusDays, store, api, loadImage, toast, SPRING, spring, faceEl, morphFace, hero, reduceMotion, loader, sliderButton, showProgress, modal, tell, askYesNo, menuSelect } from "./ui.js";
 
 // Slider layout. "ai" sliders only touch people or background.
 const SECTIONS = [
@@ -1936,6 +1936,7 @@ function renderMaskAdd() {
   sel.innerHTML = `<option value="">Add an area…</option>`;
   for (const [v, t] of areaOptions()) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
 }
+for (const id of ["mask-op", "mask-part-type", "crop-aspect"]) menuSelect($(id));
 $("mask-part-type").onchange = e => { const v = e.target.value; e.target.value = ""; if (v) { const [t, x] = splitArea(v); addPart(t, x); } };
 
 // A mask copied by "Apply masks to whole scene" has mk.from; changing it by

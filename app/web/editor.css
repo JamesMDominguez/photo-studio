@@ -497,6 +497,9 @@ dialog.modal::backdrop { background: rgba(31,27,23,.38); backdrop-filter: blur(2
 .mask-part .row.whose select { flex: 1; font-size: var(--md-sys-typescale-label-medium); padding: 3px 6px; }
 .mask-more { display: flex; gap: 6px; margin: 8px 0 10px; }
 .mask-more select { flex: 1; min-width: 0; font-size: var(--md-sys-typescale-label-medium); }
+.mask-more .pick-btn { flex: 1; min-width: 0; justify-content: space-between; font-size: var(--md-sys-typescale-label-medium); }
+.pick-btn span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.pick-btn:disabled { opacity: .5; cursor: default; }
 .stage.drawing canvas { cursor: crosshair; }
 input[type=range].hue { background: linear-gradient(90deg, #e04040, #e0c040, #50c050, #40c0c0, #4060e0, #c040c0, #e04040); border-radius: var(--md-sys-shape-corner-full); height: 6px; }
 .flag-tag { position: absolute; left: 4px; top: 4px; pointer-events: none; background: var(--danger); color: var(--md-sys-color-on-error); font-size: var(--md-sys-typescale-label-small); font-weight: 700; padding: 1px 6px; border-radius: var(--md-sys-shape-corner-full); }
@@ -517,6 +520,7 @@ canvas { max-width: 100%; max-height: 100%; border-radius: var(--md-sys-shape-co
 canvas.cropping { cursor: move; }
 .crop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .crop-row select { width: 100%; }
+.crop-row .pick-btn { width: 100%; justify-content: space-between; }
 .tag { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65); color: #fff; padding: 4px 12px; border-radius: var(--md-sys-shape-corner-full); font-size: var(--md-sys-typescale-label-medium); pointer-events: none; opacity: 0; transition: opacity var(--md-sys-motion-duration-short) linear; }
 .tag.show { opacity: 1; }
 .viewbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; background: var(--card); font-size: var(--md-sys-typescale-body-small); }
@@ -592,7 +596,8 @@ body.editing #refresh { display: none; }
 .role-btn[data-role=""] { color: var(--muted); font-weight: 500; }
 .role-btn .caret { color: var(--muted); font-size: .8em; }
 .menu button[aria-checked="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
-.menu button[aria-checked="true"]::after { content: "✓"; float: right; margin-left: 16px; }
+.menu button[aria-checked="true"] { display: flex; justify-content: space-between; gap: 16px; }
+.menu button[aria-checked="true"]::before { content: "✓"; order: 1; }   /* ::after is the enlarged hit area */
 .menu button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: var(--md-sys-shape-corner-medium); font-size: var(--md-sys-typescale-body-medium); }
 #saved.ok { color: var(--md-sys-color-success); }
