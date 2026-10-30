@@ -1490,6 +1490,7 @@ function renderClientActions() {
   };
   const cl = folder.client && homeData.clients.find(c => c.name === folder.client);
   if (!cl) { add("＋ New client", "primary", newClient); return; }
+  if (folder.photos.length) host.appendChild(gridZoom());
   if (cl.count && !cl.prepared) add("✨ Prepare", "primary", () => prepareClient(cl.name));
   else if (cl.new_photos) add(`✨ Prepare ${plural(cl.new_photos, "new photo")}`, "primary", () => prepareClient(cl.name), "Starting edits and Best Of picks for the photos added since the last Prepare; your picks stay");
   if (cl.best) add(`Review Best Of (${cl.best})`, cl.prepared && !cl.new_photos ? "primary" : "", () => openClient(cl.name, true, "best"));
@@ -1499,6 +1500,26 @@ function renderClientActions() {
   else if (libState(cl) === "ready") add("✓ Mark delivered", "", () => setMeta(cl.name, { delivered: true }), "Only a record; delivery itself stays up to you");
   if (uploadTarget()) add("Add photos…", "", () => $("upload-pick").click(), "Or drag photos onto this page");
   if (!folder.virtual) add("Show in Finder", "", () => api("/api/folders/reveal", { path: folder.path }).catch(() => {}));
+}
+// Photo grid zoom (folders with photos): − / slider / +, sets how wide the tiles are.
+const GRID_ZOOM = { min: 120, max: 420, step: 30, start: 190 };
+function setGridZoom(px) {
+  px = Math.max(GRID_ZOOM.min, Math.min(GRID_ZOOM.max, Math.round(px)));
+  $("folder-photos").style.setProperty("--tile", `${px}px`);
+  store.set("gridZoom", px);
+  return px;
+}
+function gridZoom() {
+  const box = document.createElement("div"); box.className = "zoom grid-zoom";
+  box.innerHTML = `<button title="Smaller photos" aria-label="Smaller photos">−</button>
+    <input type="range" min="${GRID_ZOOM.min}" max="${GRID_ZOOM.max}" step="10" aria-label="Photo size">
+    <button title="Bigger photos" aria-label="Bigger photos">+</button>`;
+  const [out, inp, inn] = [box.children[0], box.children[1], box.children[2]];
+  inp.value = setGridZoom(Number(store.get("gridZoom", GRID_ZOOM.start)));
+  inp.oninput = () => setGridZoom(Number(inp.value));
+  out.onclick = () => { inp.value = setGridZoom(Number(inp.value) - GRID_ZOOM.step); };
+  inn.onclick = () => { inp.value = setGridZoom(Number(inp.value) + GRID_ZOOM.step); };
+  return box;
 }
 // Open a client and start Prepare (the page reloads when switching clients,
 // so it's started on the server first and the editor shows its progress).

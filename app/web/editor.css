@@ -684,7 +684,8 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .person-bar input, .person-bar select { border: 1px solid var(--line); background: var(--field); border-radius: var(--md-sys-shape-corner-medium); padding: 8px 10px; font-size: var(--md-sys-typescale-body-medium); }
 .person-bar input { width: 200px; }
 /* Photos in a folder: the photo is the tile, its name small over a soft fade (like the cards above). */
-.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile, 190px), 1fr)); gap: 12px; }
+.grid-zoom { padding: 2px 8px; }
 .pgrid button { position: relative; border: 0; padding: 0; background: var(--sheet); border-radius: var(--md-sys-shape-corner-large); overflow: hidden; text-align: left;
   box-shadow: 0 1px 2px rgba(31,27,23,.05); transition: box-shadow var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
 .pgrid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--sheet); }
