@@ -763,13 +763,20 @@ canvas.addEventListener("pointercancel", endDrag);
 
 
 // ---------------------------------------------------------------- Best Of
+// Header icons drawn from code (the labels change with the photo).
+const HEAD_ICON = {
+  star: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`,
+  starOn: `<svg class="i on" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`,
+  caret: `<svg class="i caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`,
+  sparkle: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>`,
+};
 function showBest(p) {
   $("best-tag").hidden = !p.best;
   placeBestTag();
   const b = $("best-btn");
-  b.textContent = p.best ? "★ Remove from Best Of" : "☆ Add to Best Of";
+  b.innerHTML = `${p.best ? HEAD_ICON.starOn : HEAD_ICON.star}${p.best ? "Remove from Best Of" : "Add to Best Of"}`;
   b.classList.toggle("on", p.best);
-  $("best-status").textContent = p.best ? "★ Best Of ▾" : "☆ Not picked ▾";
+  $("best-status").innerHTML = `${p.best ? HEAD_ICON.starOn : HEAD_ICON.star}<span>${p.best ? "Best Of" : "Not picked"}</span>${HEAD_ICON.caret}`;
   loadReview();
 }
 async function setBest(p, want) {
@@ -1072,7 +1079,7 @@ function setupClients(c) {
   $("show-originals").disabled = !c.current;
   $("prepare").disabled = !c.current;
   const info = c.clients.find(x => x.name === c.current);
-  $("prepare").textContent = "✨ Prepare";
+  $("prepare").innerHTML = `${HEAD_ICON.sparkle}Prepare`;
   // Once a shoot is prepared, the header button steps aside (Prepare again lives in Export › Shoot).
   $("prepare").hidden = !!(info && info.prepared);
   $("prepare-again").disabled = !info || !info.count;
@@ -1961,7 +1968,7 @@ function renderMaskAdd() {
   sel.innerHTML = `<option value="">Add an area…</option>`;
   for (const [v, t] of areaOptions()) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
 }
-for (const id of ["mask-op", "mask-part-type", "crop-aspect"]) menuSelect($(id));
+for (const id of ["mask-op", "mask-part-type", "crop-aspect", "client"]) menuSelect($(id));
 $("mask-part-type").onchange = e => { const v = e.target.value; e.target.value = ""; if (v) { const [t, x] = splitArea(v); addPart(t, x); } };
 
 // A mask copied by "Apply masks to whole scene" has mk.from; changing it by

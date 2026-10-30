@@ -608,6 +608,15 @@ body.editing #refresh { display: none; }
 .title-pill { padding: 6px 14px 6px 6px; gap: 10px; }
 .title-pill .title-icon { width: 40px; height: 40px; border-radius: var(--md-sys-shape-corner-medium); display: grid; place-items: center; background: var(--md-sys-color-info-container); color: var(--md-sys-color-info); }
 .title-pill select { border: 0; background: transparent; font-size: var(--md-sys-typescale-title-large); font-weight: 700; padding: 4px 4px; max-width: 360px; }
+.title-pill .pick-btn { border: 0; background: transparent; height: auto; padding: 4px 6px; max-width: 360px; color: var(--ink);
+  font: 700 var(--md-sys-typescale-title-large)/1.2 -apple-system, BlinkMacSystemFont, sans-serif; }
+.title-pill .pick-btn .caret { font-size: .7em; }
+/* Buttons outside the panel with an icon before the label (header, Clean up, photo viewer). */
+:is(.status-btn, .add-btn, .cu-head, .cu-foot, .lb-bar, #best-btn) .i { width: 18px; height: 18px; flex: none; }
+.add-btn { display: inline-flex; align-items: center; gap: 6px; }
+.status-btn .i.on, #best-btn .i.on { fill: currentColor; }
+.status-btn .caret { width: 16px; height: 16px; opacity: .7; }
+.lightbox .lb-nav { display: grid; place-items: center; }
 .status-btn { border: 0; background: transparent; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent-text); padding: 8px 12px; border-radius: var(--md-sys-shape-corner-medium); }
 .menu { position: absolute; z-index: 20; background: var(--row); border-radius: var(--md-sys-shape-corner-medium); box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 6px; min-width: 200px; }
 .role-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--row);
