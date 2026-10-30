@@ -652,7 +652,7 @@ async function pollExport() {
 function setCropMode(on) {
   cropMode = on;
   $("crop-mode").classList.toggle("on", on);
-  $("crop-mode").textContent = on ? "✓ Done" : "✂︎ Crop";
+  $("crop-mode").querySelector("span").textContent = on ? "Done" : "Crop";
   canvas.classList.toggle("cropping", on);
   $("tool-crop").classList.toggle("on", on);
   if (on) showTab("crop");
@@ -2610,7 +2610,7 @@ function renderReview(p, info) {
   }
   const pick = info.moment.find(f => f.best && f.n !== p.n);
   $("rv-swap-row").hidden = !(pick && !p.best && !p.aside);
-  if (pick) { $("rv-swap").textContent = `Make this the pick instead of ${pick.n.replace(/\.jpe?g$/i, "")}`; $("rv-swap").onclick = () => swapPick(pick.n, p.n); }
+  if (pick) { $("rv-swap").querySelector("span").textContent = `Make this the pick instead of ${pick.n.replace(/\.jpe?g$/i, "")}`; $("rv-swap").onclick = () => swapPick(pick.n, p.n); }
 }
 // Open a photo, switching tab if it isn't in the one you're on.
 function goToPhoto(n) {
@@ -2710,9 +2710,9 @@ async function loadDeliver() {
     for (const [k, label] of TOUCH) th.appendChild(sliderRow(label, st.touch?.[k] ?? 0, 0, 100, v => { dl.settings.touch[k] = v; saveDeliverSoon({ touch: dl.settings.touch }); }));
   }
   dlPreview();
-  $("dl-best").textContent = `Export Best Of for the client (${dl.best})`;
+  $("dl-best").querySelector("span").textContent = `Export Best Of for the client (${dl.best})`;
   $("dl-best").disabled = !dl.best;
-  $("dl-sig").textContent = dl.signature ? `Export Signature Edits (${dl.signature})` : "Export Signature Edits";
+  $("dl-sig").querySelector("span").textContent = dl.signature ? `Export Signature Edits (${dl.signature})` : "Export Signature Edits";
   $("dl-sig").disabled = !dl.signature;
   $("dl-sig").title = dl.signature ? "Your ✦ Signature photos, full size, with finishing touches" : "Mark photos ✦ Signature Edit in the Review tab first";
   if (dl.running) pollDeliver(); else dlShowResult();
@@ -2848,7 +2848,7 @@ function renderPeopleList() {
   for (const g of Object.values(people.suggest)) counts[g] = (counts[g] || 0) + 1;
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   $("suggest-summary").textContent = top.length ? `Suggested: ${top.map(([g, n]) => `${g} ${n}`).join(" · ")}` : "Name people to get group suggestions.";
-  $("fill-groups").textContent = missing ? `Fill in groups (${missing} photo${missing > 1 ? "s" : ""} without one)` : "Every photo has a group";
+  $("fill-groups").querySelector("span").textContent = missing ? `Fill in groups (${missing} photo${missing > 1 ? "s" : ""} without one)` : "Every photo has a group";
   $("fill-groups").disabled = !missing;
   $("replace-groups").disabled = !top.length;
 }

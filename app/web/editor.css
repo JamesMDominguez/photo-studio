@@ -518,7 +518,7 @@ input[type=range].hue { background: linear-gradient(90deg, #e04040, #e0c040, #50
 .stage { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 18px; }
 canvas { max-width: 100%; max-height: 100%; border-radius: var(--md-sys-shape-corner-small); box-shadow: 0 6px 24px rgba(0,0,0,.18); touch-action: none; }
 canvas.cropping { cursor: move; }
-.crop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.crop-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
 .crop-row select { width: 100%; }
 .crop-row .pick-btn { width: 100%; justify-content: space-between; }
 .tag { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65); color: #fff; padding: 4px 12px; border-radius: var(--md-sys-shape-corner-full); font-size: var(--md-sys-typescale-label-medium); pointer-events: none; opacity: 0; transition: opacity var(--md-sys-motion-duration-short) linear; }
@@ -547,13 +547,19 @@ canvas.cropping { cursor: move; }
 .pc-name { font: 600 var(--md-sys-typescale-label-medium)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; padding: 3px 10px; border-radius: var(--md-sys-shape-corner-full);
   background: var(--sheet); color: var(--muted); font-variant-numeric: tabular-nums; }
 .photo-card .status { margin: 0 0 12px; }
-.photo-card .btn { height: 40px; font-size: var(--md-sys-typescale-body-medium); font-weight: 600; }
-.photo-card .btn .i { width: 18px; height: 18px; flex: none; }
+/* Panel buttons: 40px, label weight, an 18px icon before the label. */
+.tabbody .btn { height: 40px; font-size: var(--md-sys-typescale-body-medium); font-weight: 600; }
+.tabbody .btn .i { width: 18px; height: 18px; flex: none; }
 .pc-main { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 8px; }
+.btn-group:first-child, .sec-title + .btn-group { margin-top: 0; }
 .btn-group .btn:first-child { border-radius: var(--md-sys-shape-corner-pill) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-pill); }
 .btn-group .btn:last-child { border-radius: var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-pill) var(--md-sys-shape-corner-pill) var(--md-sys-shape-corner-small); }
+.pc-stack { display: grid; gap: 8px; margin-top: 8px; }
+.pc-stack[hidden] { display: none; }
 .pc-scene { width: 100%; margin-top: 8px; }
+.btn.danger-text { color: var(--danger); }
+.tabbody .pick-btn { height: 40px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: var(--md-sys-typescale-body-small); margin: 6px 0; }
 
 /* Snackbar (M3): bottom centre, rises in; an Undo action in the inverse primary. */

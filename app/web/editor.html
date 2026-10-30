@@ -116,7 +116,7 @@
           <div class="sec">
             <div class="sec-title">This moment <span class="status" id="rv-moment-sub"></span></div>
             <div class="rv-moment" id="rv-moment"></div>
-            <div class="actions" id="rv-swap-row" hidden><button class="btn wide" id="rv-swap"></button></div>
+            <div class="pc-stack" id="rv-swap-row" hidden><button class="btn tonal" id="rv-swap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span></span></button></div>
           </div>
         </div>
 
@@ -147,16 +147,16 @@
             <input class="group-input" id="group" list="group-list" placeholder="Who's in it, e.g. Whole family" aria-label="Group" style="width:100%">
             <datalist id="group-list"></datalist>
             <div class="suggest" id="group-suggest" hidden></div>
-            <div class="actions"><button class="btn wide" id="group-scene" title="Give every photo in this scene this group">Group whole scene</button></div>
+            <div class="pc-stack"><button class="btn tonal" id="group-scene" title="Give every photo in this scene this group"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Group the whole scene</span></button></div>
           </div>
           <details class="sec" id="whos-who">
             <summary class="sec-title">Who's who <span class="status" id="whos-who-sub"></span></summary>
             <div class="status" style="margin-bottom:6px">Name each person once and say who they are. Photo Studio suggests a group for every photo from who's in it. Give two faces the same name if they're one person.</div>
             <div id="people-list"></div>
             <div class="status" id="suggest-summary" style="margin:8px 2px"></div>
-            <div class="actions" style="flex-direction:column;align-items:stretch">
-              <button class="btn primary" id="fill-groups">Fill in groups</button>
-              <button class="btn" id="replace-groups" title="Use the suggestion on every photo that has one, including groups you set">Replace all groups with suggestions…</button>
+            <div class="pc-stack">
+              <button class="btn primary" id="fill-groups"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3 2.8 3 6"/></svg><span>Fill in groups</span></button>
+              <button class="btn" id="replace-groups" title="Use the suggestion on every photo that has one, including groups you set"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span>Replace all groups with suggestions…</span></button>
             </div>
           </details>
           <div id="people-secs"></div>
@@ -166,10 +166,10 @@
           <div class="sec">
             <div class="sec-title">Masks on this photo<span class="spacer"></span><label class="mini-switch">Show <input type="checkbox" class="switch" id="mask-overlay" checked></label></div>
             <div id="mask-list"></div>
-            <div class="actions"><button class="btn wide" id="mask-scene" title="Copy these masks to the other photos in this scene. Gradients stay here; photos with masks you made yourself are skipped.">Apply masks to whole scene</button></div>
+            <div class="pc-stack"><button class="btn tonal" id="mask-scene" title="Copy these masks to the other photos in this scene. Gradients stay here; photos with masks you made yourself are skipped."><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Apply masks to the whole scene</span></button></div>
           </div>
           <div class="sec" id="mask-edit" hidden>
-            <div class="mask-head"><input id="mask-name" aria-label="Mask name"><button class="btn" id="mask-delete">Delete</button></div>
+            <div class="mask-head"><input id="mask-name" aria-label="Mask name"><button class="btn danger-text" id="mask-delete" title="Delete this mask"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete</span></button></div>
             <div class="note" id="mask-hint"></div>
             <div id="mask-parts"></div>
             <div class="mask-more"><select id="mask-op" aria-label="How to combine"><option value="add">＋ Add</option><option value="subtract">− Subtract</option><option value="intersect">∩ Only where</option></select><select id="mask-part-type" aria-label="Area"></select></div>
@@ -184,9 +184,11 @@
         <div class="tabbody" id="tab-crop" hidden>
           <div class="sec">
             <div class="sec-title">Crop <span class="ai">AI</span></div>
-            <div class="crop-row" style="margin-top:0">
-              <button class="btn" id="crop-mode" title="Show the crop box (C)">✂︎ Crop</button>
-              <button class="btn" id="crop-auto" title="Centre the people with good headroom">Auto crop</button>
+            <div class="btn-group">
+              <button class="btn" id="crop-mode" title="Show the crop box (C)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16M2 6h16v16"/></svg><span>Crop</span></button>
+              <button class="btn" id="crop-auto" title="Centre the people with good headroom"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Auto crop</span></button>
+            </div>
+            <div class="crop-row">
               <select id="crop-aspect" aria-label="Crop shape">
                 <option value="orig">Original shape</option>
                 <option value="4:5">4:5 (portrait print)</option>
@@ -194,7 +196,7 @@
                 <option value="16:9">16:9 (wide)</option>
                 <option value="free">Free</option>
               </select>
-              <button class="btn" id="crop-reset">Reset crop</button>
+              <button class="btn" id="crop-reset" title="Back to the whole photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5"/></svg><span>Reset</span></button>
             </div>
             <p class="note" style="margin-top:8px">Drag the box to move it, or a corner to resize. Crops stay with each photo; Copy and Apply to scene don't change them.</p>
           </div>
@@ -212,9 +214,9 @@
             <div class="sec-title">For the client</div>
             <label class="dl-field"><span>File names</span><input id="dl-name" aria-label="File names"></label>
             <div class="status" id="dl-preview" style="margin:6px 2px 10px"></div>
-            <div class="actions" style="grid-template-columns:1fr">
-              <button class="btn primary" id="dl-best" title="Full size and web size, numbered and tagged, ready to send">Export Best Of for the client</button>
-              <button class="btn" id="dl-sig" title="Your ✦ Signature photos, full size, with finishing touches">Export Signature Edits</button>
+            <div class="pc-stack">
+              <button class="btn primary" id="dl-best" title="Full size and web size, numbered and tagged, ready to send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Export Best Of for the client</span></button>
+              <button class="btn" id="dl-sig" title="Your ✦ Signature photos, full size, with finishing touches"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg><span>Export Signature Edits</span></button>
             </div>
             <div class="dl-status" id="dl-status" aria-live="polite"></div>
             <details class="dl-more">
@@ -230,21 +232,25 @@
           </div>
           <div class="sec">
             <div class="sec-title">Full-size copies</div>
-            <div class="actions">
-              <button class="btn" id="export-one">This photo</button>
-              <button class="btn" id="export-scene">This scene</button>
-              <button class="btn primary wide" id="export-best" title="Export the Best Of photos at full size">Export Best Of</button>
-              <button class="btn wide" id="export-edited" title="Export every photo you've edited, at full size">Export all edited</button>
+            <div class="btn-group">
+              <button class="btn" id="export-one" title="Export this photo at full size"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg><span>This photo</span></button>
+              <button class="btn" id="export-scene" title="Export every photo in this scene at full size"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>This scene</span></button>
+            </div>
+            <div class="pc-stack">
+              <button class="btn tonal" id="export-best" title="Export the Best Of photos at full size"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>All Best Of</span></button>
+              <button class="btn" id="export-edited" title="Export every photo you've edited, at full size"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>All edited</span></button>
             </div>
             <p class="status" id="export-status" aria-live="polite" style="margin:8px 0 0"></p>
           </div>
           <div class="sec">
             <div class="sec-title">Shoot</div>
             <div class="switch-row" style="font-weight:500"><span class="status" id="prep-status" aria-live="polite"></span></div>
-            <div class="actions">
-              <button class="btn" id="prepare-again" title="Add starting edits for any photos added since">✨ Prepare again</button>
-              <button class="btn" id="cleanup-open" title="Suggests near-duplicates, blurry frames and closed eyes to set aside, for a quick review">🧹 Clean up…</button>
-              <button class="btn" id="show-originals" title="Open this client's Originals folder in Finder">Originals folder</button>
+            <div class="btn-group">
+              <button class="btn" id="prepare-again" title="Add starting edits for any photos added since"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Prepare again</span></button>
+              <button class="btn" id="cleanup-open" title="Suggests near-duplicates, blurry frames and closed eyes to set aside, for a quick review"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4 9.5 10M6 12l6 4-2.5 4.5c-2 .2-5.5-1.5-6.5-4z"/><path d="m9 11 3 2"/></svg><span>Clean up…</span></button>
+            </div>
+            <div class="pc-stack">
+              <button class="btn" id="show-originals" title="Open this client's Originals folder in Finder"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Show Originals in Finder</span></button>
             </div>
           </div>
           <p class="note">Copies go to this client's <b>Exports</b> folder. Originals are never changed.</p>
