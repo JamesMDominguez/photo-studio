@@ -940,6 +940,7 @@ function showPage(id) {
   if (id !== "clients") $("nav-back").hidden = true;   // the editor has its own; set again by renderFolder
   for (const sec of document.querySelectorAll(".page")) sec.hidden = sec.id !== `page-${id}`;
   for (const b of document.querySelectorAll(".rail button")) b.setAttribute("aria-current", b.dataset.page === (id === "review" ? "clients" : id) ? "page" : "false");
+  placeRailTab();
   store.set("page", id);
   history.replaceState(null, "", `#${id}`);
   document.body.classList.toggle("editing", id === "review");
@@ -949,6 +950,18 @@ function showPage(id) {
   if (id === "settings") { loadSettings(); loadTaste(); }
 }
 for (const b of document.querySelectorAll(".rail button")) b.onclick = () => showPage(b.dataset.page);
+// The open tab's shape slides to the tab you pick (placed without moving at first).
+const railTab = document.createElement("span");
+railTab.className = "rail-tab still"; railTab.setAttribute("aria-hidden", "true");
+document.querySelector(".rail").prepend(railTab);
+function placeRailTab() {
+  const b = document.querySelector('.rail button[aria-current="page"]');
+  if (!b) return;
+  railTab.style.transform = `translateY(${b.offsetTop}px)`;
+  railTab.style.height = `${b.offsetHeight}px`;
+  if (railTab.classList.contains("still")) requestAnimationFrame(() => requestAnimationFrame(() => railTab.classList.remove("still")));
+}
+addEventListener("resize", () => { railTab.classList.add("still"); placeRailTab(); });
 $("refresh").onclick = () => location.reload();
 // Appearance: Light → Dark → Match Mac (follows the Mac's light/dark setting).
 const THEMES = {
