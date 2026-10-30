@@ -576,6 +576,25 @@ $("apply-scene").onclick = async () => {
   updateStrip();
 };
 
+// Colour match: the rest of the scene gets this photo's look, with exposure and
+// colour fitted to each photo's light (colourmatch.py). Hand-edited photos stay.
+$("match-scene").onclick = async () => {
+  const p = list[idx], b = $("match-scene");
+  if (!p) return;
+  b.disabled = true;
+  try {
+    const r = await api("/api/match", { ref: p.n });
+    edits = await api("/api/edits");
+    updateStrip();
+    const left = r.scene - r.matched.length;
+    toast(r.matched.length
+      ? `Matched ${plural(r.matched.length, "photo")} to this one${r.hand ? ` · ${r.hand} you edited by hand left alone` : ""}${left > r.hand ? ` · ${left - r.hand} with nobody in common skipped` : ""}`
+      : r.hand ? "Nothing to match: you've edited the rest of this scene by hand" : "Nothing to match: no one in common with this photo",
+      r.matched.length ? { run: async () => { await api("/api/match/undo", { before: r.before }).catch(() => {}); edits = await api("/api/edits"); updateStrip(); toast("Match undone"); } } : undefined);
+  } catch { toast("Couldn't match the scene"); }
+  b.disabled = false;
+};
+
 $("auto").onclick = () => {
   if (!cur) return;
   const d = cur.src.data, n = d.length / 4, m = cur.mask;

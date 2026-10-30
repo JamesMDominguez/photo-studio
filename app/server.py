@@ -29,6 +29,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 import cleanup
+import colourmatch
 import delivery
 import extras
 import paths
@@ -1145,6 +1146,15 @@ def api_people_set(s, body):
     return people.summary(t)
 
 
+def api_match(s, body):
+    """Colour match the rest of a photo's scene to it."""
+    ref = body.get("ref")
+    if not s or ref not in s.by_key:
+        return 404, {"error": "not found"}
+    scene = s.by_key[ref]["scene"]
+    return colourmatch.apply(s, ref, [p["n"] for p in s.photos if p["scene"] == scene])
+
+
 def api_people_apply(s, body):
     sug = people.summary(s).get("suggest", {})
     items = {k: g for k, g in sug.items()
@@ -1202,6 +1212,8 @@ POST_ROUTES = {
 SHOOT_POST_ROUTES = {
     "/api/prepare":          lambda s, b: {"ok": start_prepare(s, bool(b.get("redo_picks")))},
     "/api/edits":            lambda s, b: s.update_edits(b.get("items", {})),
+    "/api/match":            api_match,
+    "/api/match/undo":       lambda s, b: colourmatch.undo(s, b.get("before")),
     "/api/best":             lambda s, b: s.set_best(b.get("name"), bool(b.get("best"))) if b.get("name") in s.by_key else (404, {"error": "not found"}),
     "/api/cleanup":          lambda s, b: {"ok": start_cleanup(s)},
     "/api/deliver":          lambda s, b: {"ok": start_deliver(s, "signature" if b.get("kind") == "signature" else "best")},
