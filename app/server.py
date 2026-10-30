@@ -337,11 +337,15 @@ class Shoot:
         out = base + ".png"
         if not os.path.exists(out):
             prev = self.preview(key)
+            made = False
             with gen_lock:
                 if not os.path.exists(out):
                     subprocess.run(["nice", "-n", "10", VISION, prev, out + ".part.png", base + ".faces.json"],
                                    check=True, capture_output=True, timeout=120)
                     os.replace(out + ".part.png", out)
+                    made = True
+            if made:   # outside gen_lock: the scene model takes segments' own lock
+                segments.fill_missing_people(self, key, out)
         return out
 
 

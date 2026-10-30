@@ -770,6 +770,33 @@ def guided(I, p, r, eps):
     return f(a) * I + f(b)
 
 
+EMPTY_PEOPLE = 0.01   # an everyone-outline under this share of the photo is checked again
+
+
+def fill_missing_people(shoot, key, path):
+    """Vision's person outline is made for people who fill the frame; small,
+    faraway or half-hidden people (a family walking away down a path, a child
+    peeking round a tree) can come back as nothing. When the outline is nearly
+    empty and the scene model sees people, use its people instead, snapped to
+    the photo's edges. Returns True if the outline was replaced."""
+    m = load(path)
+    if (m > 0.5).mean() >= EMPTY_PEOPLE:
+        return False
+    lp = scene_labels(shoot, key)
+    if not lp:
+        return False
+    hit = np.asarray(Image.open(lp)) == LABELS.index("person")
+    if hit.mean() < 0.002:
+        return False
+    rgb = np.asarray(Image.open(shoot.preview(key)).convert("RGB"), np.float32) / 255
+    H, W = rgb.shape[:2]
+    p = np.asarray(Image.fromarray((hit * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR), np.float32) / 255
+    luma = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
+    p = np.clip(guided(luma, p, max(3, W // 300), 2e-3), 0, 1)
+    save(np.maximum(m, p), path)
+    return True
+
+
 @one_at_a_time
 def scene_area(shoot, key, name):
     """Outline PNG (preview size) of one SCENE_AREAS area, or None if the
