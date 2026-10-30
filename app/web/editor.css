@@ -743,11 +743,6 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 .lib-cap .lib-progress .bar { background: rgba(255,255,255,.3); }
 .lib-cap .lib-progress .bar i { background: #fff; }
 .lib-cap .lib-prog-text, .lib-cap .lib-prog-text .num { color: rgba(255,255,255,.92); }
-/* The photo's bottom corners round off into the button row below it. */
-.lib-card.photo { --tuck: 28px; }
-.lib-card.photo .lib-cover { border-radius: 0 0 var(--tuck) var(--tuck); }
-.lib-card.photo .lib-body { padding: 14px 18px 14px; }
-.lib-card.photo .lib-actions { margin-top: 0; }
 .lib-progress { margin-top: 6px; }
 .lib-progress .bar { height: 4px; border-radius: var(--md-sys-shape-corner-full); background: var(--sheet); overflow: hidden; }
 .lib-progress .bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
