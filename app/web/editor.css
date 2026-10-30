@@ -786,7 +786,14 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 /* Cover photo: the photo is the card. Status and due date float at the top; the name,
    date and progress sit in white over a soft fade; only the buttons are below. */
 .lib-card.photo .lib-cover { aspect-ratio: 4 / 5; }
-.lib-card:not(.photo) .lib-cover { aspect-ratio: 3 / 1; }   /* no photos yet: keep it short */
+/* No photos yet: the same tall card, on the plain surface, with the next step as a button. */
+.lib-card.blank .lib-cover { aspect-ratio: 4 / 5; background: var(--row); }
+.lib-card.blank .lib-cover > .i { width: 56px; height: 56px; stroke-width: 1.4; margin-bottom: 30%; }
+.lib-card.blank .lib-cap { background: none; color: var(--ink); }
+.lib-card.blank .lib-cap .lib-title { color: var(--ink); }
+.lib-card.blank .lib-cap .lib-tag { color: var(--muted); border-color: var(--line); }
+.lib-card.blank .lib-cap .lib-meta { color: var(--muted); }
+.lib-card.blank .lib-actions { margin-top: 14px; }
 .lib-cover .lib-top { position: absolute; top: 12px; left: 12px; right: 12px; }
 .lib-cap { position: absolute; inset: auto 0 0 0; padding: 64px 18px 16px; color: #fff; background: linear-gradient(transparent, rgba(20,14,8,.76)); }
 .lib-cap h3 { margin: 0; }
@@ -802,7 +809,7 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 .lib-progress.done .bar { display: none; }
 .lib-prog-text { color: var(--muted); font-size: var(--md-sys-typescale-label-medium); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .lib-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
-.lib-add { border: 2px dashed var(--line); background: transparent; border-radius: var(--md-sys-shape-corner-large); min-height: 280px; display: flex; flex-direction: column;
+.lib-add { border: 2px dashed var(--line); background: transparent; border-radius: var(--md-sys-shape-corner-large); aspect-ratio: 4 / 5; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 6px; color: var(--muted); padding: 24px; text-align: center; cursor: pointer; font: inherit; }
 .lib-add .plus { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font-size: var(--md-sys-typescale-title-large); margin-bottom: 6px; }
 .lib-add b { color: var(--ink); font-size: var(--md-sys-typescale-body-large); }

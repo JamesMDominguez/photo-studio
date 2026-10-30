@@ -1343,7 +1343,7 @@ function libCard(cl) {
     const img = document.createElement("img"); img.alt = ""; img.loading = "lazy";
     img.src = `/file-card/${encPath(`${cl.name}/Originals/${cl.cover}`)}`;
     cover.appendChild(img);
-  } else cover.innerHTML = FOLDER_SVG;
+  } else cover.innerHTML = MOMENTS_SVG;
   const p = card.querySelector(".pill"); p.textContent = pill; p.dataset.tone = tone;
   if (cl.due && !cl.delivered && cl.prepared) card.querySelector(".lib-top").appendChild(dueChip(cl));
   const t = card.querySelector(".lib-title"); t.textContent = title;
@@ -1363,31 +1363,27 @@ function libCard(cl) {
     txt.innerHTML = ready ? `All <b class="num">${cl.best}</b> Best Of exported`
       : `<b class="num">${n}</b> of ${cl.best} Best Of edited${cl.exported ? ` · ${cl.exported} exported` : ""}`;
   }
-  // With a cover photo, the photo is the whole card: status and due date at the
-  // top, the name, date and progress over a soft fade. No buttons; the card opens
-  // the client, whose page has Review, Re-export and Mark delivered.
-  if (cl.cover) {
-    const cap = document.createElement("div"); cap.className = "lib-cap";
-    cap.append(card.querySelector("h3"), card.querySelector(".lib-meta"), prog);
-    cover.append(card.querySelector(".lib-top"), cap);
-    card.querySelector(".lib-body").remove();
-    card.classList.add("photo");
-  }
-  const acts = card.querySelector(".lib-actions");
-  if (acts) {
+  // The cover is the whole card: status and due date at the top, the name, date
+  // and progress at the bottom (over a soft fade on a photo). With a photo there
+  // are no buttons; the card opens the client, whose page has Review, Re-export
+  // and Mark delivered. Without one (no photos yet) the next step is a button.
+  const cap = document.createElement("div"); cap.className = "lib-cap";
+  cap.append(card.querySelector("h3"), card.querySelector(".lib-meta"), prog);
+  if (!cl.cover) {
+    const acts = card.querySelector(".lib-actions"), b = document.createElement("button");
     if (cl.delivered) {
-      const b = document.createElement("button"); b.className = "link"; b.textContent = "Not delivered";
+      b.className = "btn"; b.textContent = "Not delivered";
       b.onclick = () => setMeta(cl.name, { delivered: false });
-      acts.appendChild(b);
     } else {
       const [, label, fn] = stage(cl);
-      const b = document.createElement("button"); b.className = "btn primary"; b.textContent = `${label} ›`; b.onclick = fn;
-      acts.appendChild(b);
+      b.className = "btn tonal"; b.textContent = label; b.onclick = fn;
     }
-    const f = document.createElement("button"); f.className = "link"; f.textContent = "Folders";
-    f.title = "Originals, Exports and People"; f.onclick = () => goFolder(cl.name, card);
-    acts.appendChild(f);
+    acts.appendChild(b);
+    cap.appendChild(acts);
   }
+  cover.append(card.querySelector(".lib-top"), cap);
+  card.querySelector(".lib-body").remove();
+  card.classList.add(cl.cover ? "photo" : "blank");
   // The card opens the client's folders; its buttons and the due date do their own thing.
   card.dataset.path = cl.name;
   card.onclick = e => { if (!e.target.closest("button:not(.lib-title), label")) goFolder(cl.name, card); };
