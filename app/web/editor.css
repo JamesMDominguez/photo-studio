@@ -854,6 +854,13 @@ body.editing .nav-back { display: none; }
 :where(button, .btn, select, [role="button"]):not(:disabled):active { --md-state: var(--md-sys-state-pressed-state-layer-opacity); transition: --md-state 0s, border-radius var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
 /* The open rail tab is part of the sheet: no veil, or its curved joins would show. */
 .rail button[aria-current="page"] { --md-state: 0% !important; }
+/* The other rail tabs show hover and press on a pill behind the icon, like an
+   M3 navigation rail's indicator, not over the whole tab (that looked open). */
+.rail button { background-image: none !important; }
+.rail svg.i { box-sizing: content-box; padding: 5px 17px; margin: -1px 0; border-radius: var(--md-sys-shape-corner-full); transition: background-color var(--md-sys-motion-duration-short) linear; }
+.rail button:not([aria-current="page"]):hover svg.i { background: color-mix(in srgb, currentColor var(--md-sys-state-hover-state-layer-opacity), transparent); }
+.rail button:not([aria-current="page"]):focus-visible svg.i { background: color-mix(in srgb, currentColor var(--md-sys-state-focus-state-layer-opacity), transparent); }
+.rail button:not([aria-current="page"]):active svg.i { background: color-mix(in srgb, currentColor var(--md-sys-state-pressed-state-layer-opacity), transparent); transition: none; }
 /* Filled amber and red buttons darken instead of lightening (M3 lightens), so
    white text keeps 4.5:1 while hovered and pressed too. Dark theme: dark text,
    so the usual lightening already helps. */
