@@ -540,6 +540,20 @@ canvas.cropping { cursor: move; }
 .note a { color: var(--accent-text); font-weight: 600; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .actions .wide { grid-column: 1 / -1; }
+/* This photo (Adjust tab), M3: filled Auto with Reset beside it, Copy | Paste as a
+   connected button group, and the scene action as a tonal button. */
+.pc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.pc-head .sec-title { margin: 0; }
+.pc-name { font: 600 var(--md-sys-typescale-label-medium)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; padding: 3px 10px; border-radius: var(--md-sys-shape-corner-full);
+  background: var(--sheet); color: var(--muted); font-variant-numeric: tabular-nums; }
+.photo-card .status { margin: 0 0 12px; }
+.photo-card .btn { height: 40px; font-size: var(--md-sys-typescale-body-medium); font-weight: 600; }
+.photo-card .btn .i { width: 18px; height: 18px; flex: none; }
+.pc-main { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 8px; }
+.btn-group .btn:first-child { border-radius: var(--md-sys-shape-corner-pill) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-pill); }
+.btn-group .btn:last-child { border-radius: var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-pill) var(--md-sys-shape-corner-pill) var(--md-sys-shape-corner-small); }
+.pc-scene { width: 100%; margin-top: 8px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: var(--md-sys-typescale-body-small); margin: 6px 0; }
 
 /* Snackbar (M3): bottom centre, rises in; an Undo action in the inverse primary. */
@@ -897,7 +911,7 @@ dialog.modal[open]::backdrop { animation: md-fade var(--md-sys-motion-spring-def
 }
 :where(summary) { position: relative; }
 .pillgroup { --hit-gap-x: 4px; }
-.actions, .rv-decide { --hit-gap-x: 6px; --hit-gap-y: 6px; }
+.actions, .rv-decide, .photo-card { --hit-gap-x: 6px; --hit-gap-y: 6px; }
 .ptabs { --hit-gap-x: 4px; --hit-gap-y: 8px; }
 .tabs { --hit-gap-x: 8px; --hit-gap-y: 6px; }
 .chips { --hit-gap-x: 8px; --hit-gap-y: 8px; }

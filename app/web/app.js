@@ -319,11 +319,11 @@ async function open(i) {
   updateStrip();
   $("name").textContent = p.n.replace(/\.JPG$/i, "");
   const sceneCount = photos.filter(q => q.scene === p.scene).length;
-  $("scene-info").textContent = `Scene ${p.scene} (${sceneCount} photos)${p.flag ? " · check eyes" : ""}`;
+  $("scene-info").textContent = `Scene ${p.scene} · ${plural(sceneCount, "photo")}${p.flag ? " · check eyes" : ""}`;
   $("group").value = p.group || "";
   renderWho();
   showBest(p);
-  $("apply-scene").textContent = `Apply to whole scene (${sceneCount})`;
+  $("apply-scene").querySelector("span").textContent = `Apply to all ${sceneCount} in this scene`;
   clearTimeout(open.wait);
   open.wait = setTimeout(() => { if (token === loadToken) $("photo-loader").hidden = false; }, 250);
   try {

@@ -121,16 +121,18 @@
         </div>
 
         <div class="tabbody" id="tab-adjust">
-          <div class="sec">
-            <div class="sec-title">This photo · <span id="name"></span></div>
-            <div class="status" id="scene-info" style="margin:-4px 0 8px"></div>
-            <div class="actions">
-              <button class="btn primary" id="auto" title="Pick starting settings for this photo">✨ Auto</button>
-              <button class="btn" id="reset">Reset</button>
-              <button class="btn" id="copy">Copy settings</button>
-              <button class="btn" id="paste" disabled>Paste</button>
-              <button class="btn wide" id="apply-scene">Apply to whole scene</button>
+          <div class="sec photo-card">
+            <div class="pc-head"><div class="sec-title">This photo</div><span class="pc-name" id="name"></span></div>
+            <div class="status" id="scene-info"></div>
+            <div class="pc-main">
+              <button class="btn primary" id="auto" title="Pick starting settings for this photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Auto</button>
+              <button class="btn" id="reset" title="Back to no edits (keeps the crop)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5"/></svg>Reset</button>
             </div>
+            <div class="btn-group" role="group" aria-label="Copy settings to other photos">
+              <button class="btn" id="copy" title="Copy this photo's settings (not the crop or masks)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy</button>
+              <button class="btn" id="paste" disabled title="Paste copied settings onto this photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2"/></svg>Paste</button>
+            </div>
+            <button class="btn tonal pc-scene" id="apply-scene" title="Give every photo in this scene these settings (photos you edited by hand are skipped if you choose)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Apply to whole scene</span></button>
           </div>
           <div id="adjust-secs"></div>
         </div>
