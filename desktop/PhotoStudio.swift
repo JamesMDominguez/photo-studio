@@ -387,6 +387,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         if web.url == nil { if serverAnswers() { show() } } else { web.reload() }
     }
     @objc func openLog() { NSWorkspace.shared.open(logURL) }
+    @objc func openNotices() {
+        if let url = Bundle.main.url(forResource: "NOTICES", withExtension: "txt") { NSWorkspace.shared.open(url) }
+    }
     @objc func openClients() {
         // Same place as paths.py's CLIENTS.
         let data = ProcessInfo.processInfo.environment["PHOTO_STUDIO_DATA"] ?? NSString(string: "~/Pictures/Photo Studio").expandingTildeInPath
@@ -439,6 +442,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         ])
         menu("Help", [
             item("Show Engine Log", #selector(openLog)),
+            item("Third-Party Notices", #selector(openNotices)),
         ])
         NSApp.mainMenu = main
     }

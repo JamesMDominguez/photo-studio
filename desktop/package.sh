@@ -66,6 +66,16 @@ done
 # Precompile the engine (the bundle must not change once signed).
 "$RES/python/bin/python3" -m compileall -q "$E" "$PYLIB"
 
+# The notices, with each licence in full: in the app (Help › Third-Party Notices) and the dmg.
+SP="$RES/python/lib/python3.12/site-packages"
+{ cat NOTICES.txt
+  for l in "Apache License 2.0:licenses/Apache-2.0.txt" "Python:$RES/python/lib/python3.12/LICENSE.txt" \
+           "NumPy:$SP/numpy-2.0.2.dist-info/LICENSE.txt" "SciPy:$SP/scipy-1.13.1.dist-info/LICENSE.txt" \
+           "Pillow:$SP/pillow-11.2.1.dist-info/licenses/LICENSE" "pip:$(ls "$SP"/pip-*.dist-info/licenses/LICENSE.txt)"; do
+    printf '\n\n========== %s ==========\n\n' "${l%%:*}"; cat "${l#*:}"
+  done
+} > "$RES/NOTICES.txt"
+
 # 5. Sign every binary inside, then the app. Ad hoc by default (no Apple
 # Developer account: other Macs need "Open Anyway", see INSTALL.txt). With
 # SIGN_ID="Developer ID Application: …" it's signed for real, with the hardened
@@ -83,6 +93,7 @@ codesign "${SIGN[@]}" "$APP"
 # 6. A disk image to share: the app and a shortcut to Applications.
 mkdir -p "$DIST/dmg" && cp -R "$APP" "$DIST/dmg/" && ln -s /Applications "$DIST/dmg/Applications"
 cp INSTALL.txt "$DIST/dmg/How to install.txt"
+cp "$RES/NOTICES.txt" "$DIST/dmg/Third-party notices.txt"
 hdiutil create -quiet -volname "Photo Studio" -srcfolder "$DIST/dmg" -ov -format UDZO "$DIST/Photo Studio.dmg"
 rm -rf "$DIST/dmg"
 # With NOTARY_PROFILE (a `xcrun notarytool store-credentials` name) too, Apple

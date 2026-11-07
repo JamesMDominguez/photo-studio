@@ -1,0 +1,41 @@
+Third-party notices for Photo Studio
+====================================
+
+Photo Studio includes or uses the software and models below. Each is the work
+of its own authors and stays under its own licence; the licence texts follow.
+
+
+AI models
+---------
+Depth Anything V2 Small (depth for Lens blur)
+  By the Depth Anything authors (Lihe Yang et al.); Core ML version by Apple.
+  https://huggingface.co/apple/coreml-depth-anything-v2-small
+  Apache License 2.0. Included in the app, converted to Core ML's compiled format.
+
+DETR ResNet-50 semantic segmentation (Sky, Trees & grass, Ground and Water masks)
+  By Facebook AI Research; Core ML version by Apple.
+  https://huggingface.co/apple/coreml-detr-semantic-segmentation
+  Apache License 2.0. Included in the app, converted to Core ML's compiled format.
+
+ViTMatte small (optional fine edges for Lens blur)
+  By HUST Vision Lab (hustvl).
+  https://huggingface.co/hustvl/vitmatte-small-composition-1k
+  Apache License 2.0. Not included: downloaded from Hugging Face, along with
+  PyTorch, Transformers and their dependencies, if you click Download under the
+  Lens blur slider. Those libraries keep their own licence files in
+  ~/Library/Application Support/Photo Studio/packages.
+
+Faces, people outlines, eyes, horizons and photo scores use Apple's Vision
+framework, which is part of macOS.
+
+
+Software included in the app
+----------------------------
+Python 3.12 (Python Software Foundation License), built by python-build-standalone
+NumPy 2.0.2 (BSD 3-Clause)
+SciPy 1.13.1 (BSD 3-Clause)
+Pillow 11.2.1 (MIT-CMU)
+pip (MIT)
+
+NumPy and SciPy include further components under their own licences, listed in
+their licence texts below.
