@@ -6,7 +6,6 @@ export const enc = encodeURIComponent;
 export const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 export const isoDay = d => d.toLocaleDateString("en-CA");
-export const plusDays = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return isoDay(d); };
 
 export const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },

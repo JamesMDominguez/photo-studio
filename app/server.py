@@ -50,7 +50,6 @@ SCENE_GAP = 45   # seconds without a shot that start a new scene
 STRIP = 256      # rows processed at a time during export, to keep memory low
 PHOTO_EXT = (".jpg", ".jpeg")
 UPLOAD_MAX = 300 * 1024 * 1024   # one dropped photo, at most
-TURNAROUND = 14  # days from the session date (in the client's name) to the due date
 
 from render import *
 
@@ -270,16 +269,9 @@ class Shoot:
         return {"count": len(sig)}
 
     def update_meta(self, body):
-        """Update client.json (due date, cover photo, delivered flag); returns error string or None."""
+        """Update client.json (cover photo, delivered flag); returns error string or None.
+        An old stored "due" date is left in place but no longer read or changed."""
         meta = self.store.get("client.json", {})
-        if "due" in body:
-            due = str(body["due"] or "")
-            if due and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due):
-                return "bad date"
-            if due:
-                meta["due"] = due
-            else:
-                meta.pop("due", None)
         if "cover" in body:
             if body["cover"] and body["cover"] not in self.by_key:
                 return "no such photo"
@@ -412,16 +404,14 @@ def list_clients():
                         "cleanup": (lambda cl, a: sum(1 for k in cl.get("photos", {}) if k not in a))(
                             st.get("cleanup.json", {}), st.get("aside.json", {})),
                         "exported": sum(1 for f in os.listdir(exp) if f.lower().endswith(".jpg")) if os.path.isdir(exp) else 0})
-            # Due date (set by hand, or session date + TURNAROUND), delivered,
-            # and the last photo changed, for the Home page.
+            # Delivered and the last photo changed, for the Home page.
             meta = st.get("client.json", {})
             changed = st.get("changed.json", {})
             sd = session_date(d)
-            due = meta.get("due") or (str(sd + datetime.timedelta(days=TURNAROUND)) if sd else None)
             last = max(changed.items(), key=lambda kv: kv[1], default=None)
             best = set(st.get("best.json", []))
             out[-1].update(cover=client_cover(st, names, best, meta), best_edited=len(best & set(changed)),
-                           session=str(sd) if sd else None, due=due, due_set=bool(meta.get("due")),
+                           session=str(sd) if sd else None,
                            delivered=meta.get("delivered"), stale=stale_exports(p, changed),
                            last_photo=last[0] if last else None, last_when=last[1] if last else None)
     return out

@@ -1,6 +1,6 @@
 // Photo Studio editor: pages, editing, masks, people, home.
 import { LOOK_KEYS, AI_KEYS, faceSource, SCENE_PARTS, params, partWeight, maskWeight, adjConsts, grainNoise, sm, lookCenter, renderPixels, geo, fillScale, LENS_SIGMAS, lensImage } from "./render.js";
-import { $, enc, esc, plural, isoDay, plusDays, store, api, loadImage, toast, SPRING, spring, faceEl, morphFace, hero, heroes, reduceMotion, loader, sliderButton, showProgress, modal, tell, askYesNo, menuSelect } from "./ui.js";
+import { $, enc, esc, plural, isoDay, store, api, loadImage, toast, SPRING, spring, faceEl, morphFace, hero, heroes, reduceMotion, loader, sliderButton, showProgress, modal, tell, askYesNo, menuSelect } from "./ui.js";
 
 // Slider layout. "ai" sliders only touch people or background.
 const SECTIONS = [
@@ -1052,10 +1052,7 @@ function renderPills() {
 // ---------------------------------------------------------------- home
 let homeData = { clients: [], current: null };
 // Home: Continue, Needs your attention (only when there is something),
-// and one row per client, most urgent first.
-const DAY = 864e5;
-const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const daysLeft = due => due ? Math.round((new Date(due + "T00:00:00") - today()) / DAY) : null;
+// and one row per client, most recently worked on first.
 const shortDate = d => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function stage(cl) {
   // [what it says, next button label, what the button does]
@@ -1076,17 +1073,6 @@ async function setMeta(name, change) {
 // The clients list (from /api/clients) that the Clients page and the editor use.
 function setClients(c) {
   homeData = c;
-}
-// Due date: click to change it (a date picker sits over the chip).
-function dueChip(cl) {
-  const left = daysLeft(cl.due), chip = document.createElement("label");
-  chip.className = `due${left < 0 ? " late" : left <= 3 ? " soon" : ""}`;
-  chip.title = cl.due_set ? "Due date (click to change)" : `Due ${shortDate(cl.due)}: session date + 2 weeks (click to change)`;
-  chip.innerHTML = left < 0 ? `<b class="num">${-left}</b> day${left < -1 ? "s" : ""} late` : left === 0 ? "due today" : left === 1 ? "due tomorrow" : `due in <b class="num">${left}</b> days`;
-  const inp = document.createElement("input"); inp.type = "date"; inp.value = cl.due;
-  inp.onchange = () => setMeta(cl.name, { due: inp.value });
-  chip.appendChild(inp);
-  return chip;
 }
 async function openClient(name, toReview, filter) {
   if (name !== homeData.current) {
@@ -1130,22 +1116,17 @@ function setupClients(c) {
   $("prep-status").textContent = !info ? "" : info.prepared ? `Prepared ${info.prepared_when || ""}` : info.count ? `${info.count} photos, not prepared yet` : "No photos yet";
 }
 
-// New client: name and session date make the folder name; due date defaults
-// to two weeks after the session.
+// New client: name and session date make the folder name.
 async function newClient() {
   const preview = document.createElement("div"); preview.className = "preview";
-  let dueTouched = false;
   await modal({
     title: "New client",
     text: "Photo Studio makes a folder for this shoot and opens its Originals folder, ready for you to copy the photos in.",
     fields: [{ name: "client", label: "Client or family", placeholder: "Garcia Family", required: true },
-             [{ name: "date", label: "Session date", type: "date", value: isoDay(new Date()), required: true },
-              { name: "due", label: "Due date", type: "date", value: plusDays(isoDay(new Date()), 14), hint: "Two weeks after the session" }]],
+             { name: "date", label: "Session date", type: "date", value: isoDay(new Date()), required: true }],
     ok: "Create client",
     extra: preview,
     onInput: (inp, target) => {
-      if (target === inp.due) dueTouched = true;
-      if (target === inp.date && !dueTouched && inp.date.value) inp.due.value = plusDays(inp.date.value, 14);
       const n = inp.client.value.trim();
       preview.innerHTML = n ? `Folder: <b></b>` : "Folder name appears here.";
       if (n) preview.querySelector("b").textContent = inp.date.value ? `${n} - ${inp.date.value}` : n;
@@ -1156,7 +1137,6 @@ async function newClient() {
       const r = await fetch("/api/clients/new", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return j.error || "Couldn't create that client";
-      if (v.due && v.date && v.due !== plusDays(v.date, 14)) await api("/api/clients/meta", { name: j.name || name, due: v.due }).catch(() => {});
       store.set("photo", ""); store.set("filter", "all"); store.set("page", "review"); location.hash = ""; location.reload();
     },
   });
@@ -1342,7 +1322,7 @@ async function openFolder(path) {
 }
 // ---------------------------------------------------------------- client library
 // The top of the Clients page: one card per shoot (cover, name, date, where it
-// stands, Best Of progress, due date and the next step), filtered by stage.
+// stands, Best Of progress and the next step), filtered by stage.
 const LIB_FILTERS = [["all", "All"], ["active", "In progress"], ["ready", "Ready to deliver"], ["delivered", "Delivered"]];
 function libState(cl) {
   if (cl.delivered) return "delivered";
@@ -1383,7 +1363,6 @@ function libCard(cl) {
     cover.appendChild(img);
   } else cover.innerHTML = MOMENTS_SVG;
   const p = card.querySelector(".pill"); p.textContent = pill; p.dataset.tone = tone;
-  if (cl.due && !cl.delivered && cl.prepared) card.querySelector(".lib-top").appendChild(dueChip(cl));
   const t = card.querySelector(".lib-title"); t.textContent = title;
   if (tag) { const s = document.createElement("span"); s.className = "lib-tag"; s.textContent = tag; t.appendChild(s); }
   t.title = cl.name;
@@ -1401,7 +1380,7 @@ function libCard(cl) {
     txt.innerHTML = ready ? `All <b class="num">${cl.best}</b> Best Of exported`
       : `<b class="num">${n}</b> of ${cl.best} Best Of edited${cl.exported ? ` · ${cl.exported} exported` : ""}`;
   }
-  // The cover is the whole card: status and due date at the top, the name, date
+  // The cover is the whole card: status at the top, the name, date
   // and progress at the bottom (over a soft fade on a photo). With a photo there
   // are no buttons; the card opens the client, whose page has Review, Re-export
   // and Mark delivered. Without one (no photos yet) the next step is a button.
@@ -1422,19 +1401,18 @@ function libCard(cl) {
   cover.append(card.querySelector(".lib-top"), cap);
   card.querySelector(".lib-body").remove();
   card.classList.add(cl.cover ? "photo" : "blank");
-  // The card opens the client's folders; its buttons and the due date do their own thing.
+  // The card opens the client's folders; its buttons do their own thing.
   card.dataset.path = cl.name;
-  card.onclick = e => { if (!e.target.closest("button:not(.lib-title), label")) goFolder(cl.name, card); };
+  card.onclick = e => { if (!e.target.closest("button:not(.lib-title)")) goFolder(cl.name, card); };
   return card;
 }
-// Inside a client, under its name: the same stage, due date and progress as its card.
+// Inside a client, under its name: the same stage and progress as its card.
 function renderClientStatus(cl) {
   const host = $("client-status");
   host.innerHTML = "";
   const [label, tone] = libPill(cl);
   const p = document.createElement("span"); p.className = "pill"; p.dataset.tone = tone; p.textContent = label;
   host.appendChild(p);
-  if (cl.due && !cl.delivered && cl.prepared) host.appendChild(dueChip(cl));
   const t = document.createElement("span"); t.className = "status";
   if (cl.delivered) t.textContent = `Delivered ${shortDate(cl.delivered)}`;
   else if (cl.prepared && cl.best) t.innerHTML = `<b class="num">${Math.min(cl.best_edited || 0, cl.best)}</b> of ${cl.best} Best Of edited · ${cl.exported} exported`;
@@ -1460,7 +1438,7 @@ function renderLibrary() {
   const order = { active: 0, ready: 1, delivered: 2 };
   const shown = all.filter(cl => f === "all" || libState(cl) === f).sort((a, b) =>
     order[libState(a)] - order[libState(b)]
-    || (libState(a) === "delivered" ? b.delivered.localeCompare(a.delivered) : (a.due || "9999").localeCompare(b.due || "9999"))
+    || (libState(a) === "delivered" ? b.delivered.localeCompare(a.delivered) : (b.last_when || 0) - (a.last_when || 0) || (b.session || "").localeCompare(a.session || ""))
     || a.name.localeCompare(b.name));
   const grid = $("lib-grid"); grid.innerHTML = "";
   for (const cl of shown) grid.appendChild(libCard(cl));

@@ -333,10 +333,6 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .item .meta { margin-left: auto; text-align: right; font-size: var(--md-sys-typescale-body-small); color: var(--muted); white-space: nowrap; }
 .bar { height: 6px; border-radius: var(--md-sys-shape-corner-full); background: var(--accent-soft); overflow: hidden; margin-top: 8px; }
 .bar > i { display: block; height: 100%; background: var(--accent); border-radius: var(--md-sys-shape-corner-full); }
-.due { border: 0; background: var(--accent-soft); color: var(--accent-text); border-radius: var(--md-sys-shape-corner-full); padding: 3px 10px; font: 600 var(--md-sys-typescale-label-medium)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; position: relative; }
-.due.late { background: var(--danger); color: var(--md-sys-color-on-error); }
-.due.soon { background: color-mix(in srgb, var(--accent) 22%, var(--row)); }
-.due input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .big { font: 600 var(--md-sys-typescale-headline-large)/1 var(--serif); }
 
 select {
@@ -791,7 +787,7 @@ body.focus .review-grid { grid-template-columns: 1fr; }
 .lib-tag { font: 600 var(--md-sys-typescale-label-small)/1.4 -apple-system, BlinkMacSystemFont, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-small); padding: 1px 6px; flex: none; }
 .lib-meta { color: var(--muted); font-size: var(--md-sys-typescale-body-small); }
-/* Cover photo: the photo is the card. Status and due date float at the top; the name,
+/* Cover photo: the photo is the card. Status floats at the top; the name,
    date and progress sit in white over a soft fade; only the buttons are below. */
 .lib-card.photo .lib-cover { aspect-ratio: 4 / 5; }
 /* No photos yet: the same tall card, on the plain surface, with the next step as a button. */
@@ -1004,9 +1000,9 @@ dialog.modal[open]::backdrop { animation: md-fade var(--md-sys-motion-spring-def
 .face-slot { display: contents; }
 
 /* Key numbers (M3 Expressive emphasized type): heavier and a little larger
-   than the words around them. Client cards, a client's status, due dates. */
+   than the words around them. Client cards, a client's status. */
 .num { font-weight: 800; font-size: 1.3em; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.due .num, .pill .num { font-size: 1.15em; color: inherit; }
+.pill .num { font-size: 1.15em; color: inherit; }
 
 /* Selected (M3 Expressive): the chosen option's corners grow rounder. */
 .rv-btn { transition: border-radius var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
