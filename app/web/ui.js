@@ -1,6 +1,8 @@
 // Reusable UI primitives: DOM/API helpers, snackbar, M3 Expressive shapes,
 // springs, view transitions, morphing loaders, custom sliders, and dialogs.
 
+import { shapes, lobed, sample, toPath, setShape, morph, spring as springTo, SPRINGS, prefersReducedMotion } from "./shapemorph.js";
+
 export const $ = id => document.getElementById(id);
 export const enc = encodeURIComponent;
 export const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -42,63 +44,32 @@ export function toast(msg, action) {
 $("toast").onmouseenter = () => clearTimeout(toast.t);
 $("toast").onmouseleave = () => { if (toast.wait !== 0) toast.t = setTimeout(() => $("toast").classList.remove("show"), toast.wait || 2200); };
 
-// Shapes (M3 Expressive) as a radius that changes with the angle, so any two
-// can morph: points around a centre, joined by smooth curves.
-export const SHAPE = (() => {
-  const lobes = (n, a, turn = 0) => t => 1 + a * Math.cos(n * t + turn);
-  const squircle = (a, b, e) => t => (Math.abs(Math.cos(t) / a) ** e + Math.abs(Math.sin(t) / b) ** e) ** (-1 / e);
-  const polygon = (n, round) => t => { const s = 2 * Math.PI / n, u = ((t % s) + s) % s - s / 2; return (1 - round) * Math.cos(Math.PI / n) / Math.cos(u) + round; };
-  return {
-    softBurst: lobes(10, .09), cookie9: lobes(9, .07), pentagon: polygon(5, .45), pill: squircle(1, .58, 3),
-    sunny: lobes(8, .055), cookie4: lobes(4, .11), oval: squircle(1, .78, 2),
-    circle: () => 1, arch: t => Math.sin(t) > 0 ? squircle(1, 1, 5)(t) : 1, softSquare: squircle(1, 1, 4.5),
-    clover: lobes(4, .16, Math.PI / 4), scallops: lobes(9, .06), sunburst: lobes(8, .085),
-  };
-})();
-export function shapePoints(r, n) {   // n points, the farthest at distance 1
-  const raw = Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI - Math.PI / 2; return [Math.cos(t) * r(t), Math.sin(t) * r(t)]; });
-  const max = Math.max(...raw.map(([x, y]) => Math.hypot(x, y)));
-  return raw.map(([x, y]) => [x / max, y / max]);
-}
-export function shapePath(pts, R, cx = 0, cy = 0) {
-  const n = pts.length, P = pts.map(([x, y]) => [cx + x * R, cy + y * R]);
-  const f = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  let d = `M${f(mid(P[n - 1], P[0]))}`;
-  for (let i = 0; i < n; i++) d += `Q${f(P[i])} ${f(mid(P[i], P[(i + 1) % n]))}`;
-  return d + "Z";
-}
+// Shapes, morphs and springs (M3 Expressive) come from shapemorph
+// (github.com/JamesMDominguez/shapemorph, MIT), vendored as shapemorph.js:
+// a copy of its dist/shapemorph.min.js, commit 0096be4 (imported at the top).
+// To update, copy the new file over it. Every shape is sampled at the same
+// points, so any two morph.
 
-// Springs for things that follow your hand (M3 Expressive): unlike the CSS
-// curves they start from the current speed, so a flick keeps its momentum.
-// velocity is in units per second; returns a function that stops it.
-export const SPRING = { fast: { stiffness: 800, damping: .6 }, default: { stiffness: 380, damping: .8 }, still: { stiffness: 800, damping: 1 } };
-export const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-export function spring({ from, to, velocity = 0, stiffness = 380, damping = .8, precision = .5, onUpdate, onDone }) {
-  if (reduceMotion()) { onUpdate(to); onDone?.(); return () => {}; }
-  let x = from - to, v = velocity, last = performance.now(), id;
-  const c = 2 * damping * Math.sqrt(stiffness);
-  const step = now => {
-    const dt = Math.min(.05, (now - last) / 1000) / 4; last = now;
-    for (let k = 0; k < 4; k++) { v += (-stiffness * x - c * v) * dt; x += v * dt; }
-    if (Math.abs(x) < precision && Math.abs(v) < precision * 10) { onUpdate(to); onDone?.(); return; }
-    onUpdate(to + x);
-    id = requestAnimationFrame(step);
-  };
-  id = requestAnimationFrame(step);
-  return () => cancelAnimationFrame(id);
-}
+// Springs for things that follow your hand: unlike the CSS curves they start
+// from the current speed, so a flick keeps its momentum. velocity is in units
+// per second; returns a function that stops it.
+export const SPRING = { fast: SPRINGS.fastSpatial, default: SPRINGS.defaultSpatial, still: SPRINGS.slowEffects };
+export const reduceMotion = prefersReducedMotion;
+export const spring = springTo;
 
-// Faces (M3 Expressive shapes): one shape per role, so a family reads at a
-// glance; changing the role morphs the face into its new shape.
-const FACE_SHAPE = { parent: "arch", child: "sunburst", grandparent: "clover", other: "scallops", ignore: "softSquare" };
-const facePoints = role => shapePoints(SHAPE[FACE_SHAPE[role] || "circle"], 48);
+// Faces: one shape per role, so a family reads at a glance; changing the role
+// morphs the face into its new shape.
+// The child and grandparent shapes keep shallow petals: the library's
+// sunburst and clover are deep enough to cut into a face.
+const FACE_SHAPE = { parent: shapes.arch, child: lobed(8, .1), grandparent: lobed(4, .16), other: shapes.scallops, ignore: shapes.softSquare };
+const faceShape = role => FACE_SHAPE[role] || shapes.circle;
 let faceCount = 0;
 export function faceEl(src, role, pid) {
   const el = document.createElement("span"), id = `face-clip-${++faceCount}`;
   el.className = "face"; el.dataset.role = role || ""; el.dataset.pid = pid;
-  el.pts = facePoints(role);
-  el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><path d="${shapePath(el.pts, 50, 50, 50)}"/></clipPath>` +
+  el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><path/></clipPath>` +
     `<image width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/></svg>`;
+  setShape(el.querySelector("path"), faceShape(role));
   el.querySelector("image").setAttribute("href", src);
   return el;
 }
@@ -106,12 +77,7 @@ export function morphFace(el, role) {
   role = role || "";
   if (el.dataset.role === role) return;
   el.dataset.role = role;
-  const from = el.pts, to = facePoints(role), path = el.querySelector("path");
-  el.stop?.();
-  el.stop = spring({ from: 0, to: 1, ...SPRING.fast, precision: .002, onUpdate: k => {
-    el.pts = from.map((p, i) => [p[0] + (to[i][0] - p[0]) * k, p[1] + (to[i][1] - p[1]) * k]);
-    path.setAttribute("d", shapePath(el.pts, 50, 50, 50));
-  }, onDone: () => { el.pts = to; } });
+  morph(el.querySelector("path"), faceShape(role), { spring: SPRING.fast });
 }
 
 // Hero transition (M3 Expressive): what you clicked grows into what replaces it
@@ -141,7 +107,7 @@ export async function heroes(froms, change, find) {
 // Loading indicator (M3 Expressive): a shape that keeps changing (soft burst,
 // cookie, pentagon, pill, sunny, four-leaf, oval) while it turns, for waits
 // with no "N of M"; SVG morphs from one to the next.
-const LOADER_PATHS = ["softBurst", "cookie9", "pentagon", "pill", "sunny", "cookie4", "oval"].map(k => shapePath(shapePoints(SHAPE[k], 40), 19));
+const LOADER_PATHS = ["softBurst", "cookie9", "pentagon", "pill", "sunny", "cookie4", "oval"].map(k => toPath(sample(shapes[k], { radius: 19 })));
 export function loader(cls = "", label = "Loading") {
   const n = LOADER_PATHS.length;
   const morph = reduceMotion() ? "" : `<animate attributeName="d" dur="${(n * 0.65).toFixed(2)}s" repeatCount="indefinite" calcMode="spline"

@@ -71,7 +71,8 @@ SP="$RES/python/lib/python3.12/site-packages"
 { cat NOTICES.txt
   for l in "Apache License 2.0:licenses/Apache-2.0.txt" "Python:$RES/python/lib/python3.12/LICENSE.txt" \
            "NumPy:$SP/numpy-2.0.2.dist-info/LICENSE.txt" "SciPy:$SP/scipy-1.13.1.dist-info/LICENSE.txt" \
-           "Pillow:$SP/pillow-11.2.1.dist-info/licenses/LICENSE" "pip:$(ls "$SP"/pip-*.dist-info/licenses/LICENSE.txt)"; do
+           "Pillow:$SP/pillow-11.2.1.dist-info/licenses/LICENSE" "pip:$(ls "$SP"/pip-*.dist-info/licenses/LICENSE.txt)" \
+           "shapemorph:licenses/shapemorph-MIT.txt"; do
     printf '\n\n========== %s ==========\n\n' "${l%%:*}"; cat "${l#*:}"
   done
 } > "$RES/NOTICES.txt"

@@ -36,6 +36,8 @@ NumPy 2.0.2 (BSD 3-Clause)
 SciPy 1.13.1 (BSD 3-Clause)
 Pillow 11.2.1 (MIT-CMU)
 pip (MIT)
+shapemorph 0.1.0 (MIT), by James Dominguez: the editor's shapes, morphs and springs
+  https://github.com/JamesMDominguez/shapemorph
 
 NumPy and SciPy include further components under their own licences, listed in
 their licence texts below.
