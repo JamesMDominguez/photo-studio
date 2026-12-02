@@ -39,7 +39,7 @@ desktop/package.sh
 
 - `app/` — Python backend (`server.py`, `render.py`, `prepare.py`, `segments.py`, `people.py`, `cleanup.py`, `delivery.py`, `taste.py`, `store.py`, `extras.py`, `paths.py`, `studio_cli.py`)
   - `app/web/` — Browser frontend (`editor.html`, `editor.css`, `app.js`, `ui.js`, `render.js`, `render-worker.js`)
-    - `app/web/react/` — Pages moving to React, one at a time, on the [@ezinputs/ui](https://github.com/JamesMDominguez/eztheme/tree/main/ui) kit. Settings is the first. `npm run build` writes `app/web/dist/` (not in git), which `editor.html` loads beside `app.js`; `bridge.js` is how the two talk.
+    - `app/web/react/` — Pages moving to React, one at a time, on the [@ezinputs/ui](https://github.com/JamesMDominguez/eztheme/tree/main/ui) kit. Settings and Clients have moved (`clients/`: the library, folders, People, Moments and adding photos; the editor, lightbox and Clean up stay in `app.js`). `npm run build` writes `app/web/dist/` (not in git), which `editor.html` loads beside `app.js`; `bridge.js` is how the two talk.
   - `app/swift/` — Apple Vision & Core ML tools (`vision-mask`, `segments`, `landmarks`, `faces`, `eyes`, `depth`, `scene`, `aesthetics`)
   - `app/checks/` — Automated tests and parity checks (`app/checks/check.sh`)
   - `app/tools/` — Design token generators (`palette.py`, `springs.py`)

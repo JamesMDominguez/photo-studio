@@ -264,40 +264,8 @@
   </section>
 
   <!-- Clients: each client's folders; opening a photo goes to Review -->
-  <section class="page" id="page-clients" hidden>
-    <div class="page-head">
-      <span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
-      <div class="head-text">
-        <nav class="crumbs" id="crumbs" aria-label="Where you are" hidden></nav>
-        <div class="head-line"><h1 id="clients-title">Clients</h1><span class="sub" id="folders-sub"></span></div>
-        <div class="client-status" id="client-status" hidden></div>
-      </div>
-      <span class="spacer"></span>
-      <div class="toolbar" id="client-actions" style="margin:0"></div>
-    </div>
-    <!-- At the top: your shoots, with where each one stands -->
-    <div class="library" id="library" hidden>
-      <div class="chips lib-filters" id="lib-filters" role="group" aria-label="Show"></div>
-      <div class="lib-grid" id="lib-grid"></div>
-    </div>
-    <!-- Inside a client: its folders and photos -->
-    <div class="folders-grid" id="folders-grid">
-      <div class="drop-card" id="drop-card">
-        <div class="coverage" id="coverage" hidden></div>
-        <div class="person-bar" id="person-bar" hidden>
-          <span class="face-slot" id="pb-face"></span>
-          <input id="pb-name" placeholder="Name" aria-label="Name">
-          <span id="pb-role"></span>
-          <span class="status" id="pb-sub"></span>
-        </div>
-        <div class="tiles" id="folder-subs"></div>
-        <div class="pgrid" id="folder-photos"></div>
-        <div class="drop-veil" aria-hidden="true"><div><b>Drop photos to add them</b><span id="drop-where"></span></div></div>
-        <div class="upload-bar" id="upload-bar" hidden><span id="upload-text"></span><div class="track"><i id="upload-fill"></i></div></div>
-        <input type="file" id="upload-pick" accept=".jpg,.jpeg,image/jpeg" multiple hidden>
-      </div>
-    </div>
-  </section>
+  <!-- Clients is a React page (web/react/clients/ClientsPage.jsx), mounted here. -->
+  <section class="page" id="page-clients" hidden></section>
 
   <!-- Settings -->
   <!-- Settings is a React page (web/react/SettingsPage.jsx), mounted here. -->

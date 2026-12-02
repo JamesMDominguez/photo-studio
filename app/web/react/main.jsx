@@ -6,12 +6,14 @@ import { createRoot } from 'react-dom/client';
 import '@ezinputs/ui/styles';
 import './kit-tokens.css';
 import { SettingsPage } from './SettingsPage.jsx';
+import { ClientsPage } from './clients/ClientsPage.jsx';
 
 const PAGES = {
+    'page-clients': ClientsPage,
     'page-settings': SettingsPage,
 };
 
 for (const [id, Page] of Object.entries(PAGES)) {
     const el = document.getElementById(id);
-    if (el) createRoot(el).render(<Page />);
+    if (el) createRoot(el).render(<Page root={el} />);   // root: the section (drops, tiles by data-path)
 }

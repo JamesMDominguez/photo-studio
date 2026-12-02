@@ -1,5 +1,5 @@
 # Client photos, edits and caches never go in git.
-Clients/
+/Clients/
 # Built tools and downloaded AI models (rebuilt or re-downloaded, large).
 app/bin/
 app/models/

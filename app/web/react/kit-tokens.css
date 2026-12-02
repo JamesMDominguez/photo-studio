@@ -47,3 +47,7 @@
 }
 .ez-button.ez-button-outlined { padding: 8px 16px; border-color: var(--md-sys-color-outline-variant); color: var(--ink); }
 .ez-button.ez-button-outlined:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+/* Contained is .btn.primary: the accent, no shadow (the app's buttons sit flat). */
+.ez-button.ez-button-contained { padding: 9px 17px; background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.ez-button.ez-button-contained:hover { background: color-mix(in srgb, var(--accent) 92%, var(--accent-ink)); box-shadow: none; }
+.ez-button.ez-button-contained:disabled { background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
