@@ -54,7 +54,9 @@ find "$RES/python" -path "*/site-packages/*/tests" -type d -prune -exec rm -rf {
 E="$RES/engine"
 mkdir -p "$E/bin" "$E/models"
 cp "$ENGINE_SRC"/*.py "$E/" && cp "$HERE/fine-edges.lock" "$E/"
-cp -R "$ENGINE_SRC/web" "$E/web"
+# The React pages are built first (app/web/dist); their sources stay out of the app.
+(cd "$ROOT" && npm ci --silent && npm run build --silent)
+cp -R "$ENGINE_SRC/web" "$E/web" && rm -rf "$E/web/react"
 for t in vision-mask eyes faces segments landmarks depth scene horizon; do
   swiftc -O "$ENGINE_SRC/swift/$t.swift" -o "$E/bin/$t" -target arm64-apple-macos14
 done

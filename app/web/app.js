@@ -951,7 +951,7 @@ function showPage(id) {
   document.body.classList.toggle("editing", id === "review");
   if (id !== "review") document.body.classList.remove("focus");
   if (id === "review") draw();
-  if (id === "settings") { loadSettings(); loadTaste(); }
+  dispatchEvent(new CustomEvent("ps:page", { detail: { id } }));   // React pages (web/react) load when shown
   if (id === "clients") return openFolder(store.get("folder", ""));
 }
 for (const b of document.querySelectorAll(".rail button")) b.onclick = () => showPage(b.dataset.page);
@@ -983,13 +983,7 @@ function showTheme() {
   b.title = `Appearance: ${THEMES[now][0]} (click for ${THEMES[next][0]})`;
   b.setAttribute("aria-label", b.title);
   b.onclick = () => { setTheme(next); toast(`Appearance: ${THEMES[next][0]}`); };
-  const seg = $("set-theme");   // the same choice on the Settings page
-  if (!seg.children.length) for (const [k, [label]] of Object.entries(THEMES)) {
-    const s = document.createElement("button"); s.textContent = label; s.dataset.theme = k;
-    s.onclick = () => setTheme(k);
-    seg.appendChild(s);
-  }
-  for (const s of seg.children) s.setAttribute("aria-pressed", s.dataset.theme === now);
+  dispatchEvent(new CustomEvent("ps:theme", { detail: { theme: now } }));   // the Settings page (React) shows it too
 }
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -997,6 +991,16 @@ function setTheme(t) {
   showTheme();
 }
 showTheme();
+
+// What the React pages (web/react, bridge.js) may call. They never touch this
+// file's DOM; they ask through here, and hear about pages and the theme from
+// the ps:page and ps:theme events.
+window.photoStudio = {
+  toast,
+  askYesNo,
+  setTheme,
+  fineChanged() { fine = null; },   // fine edges were (un)installed: the editor's note asks again
+};
 $("search").addEventListener("input", () => {
   if (currentPage === "clients") { if (folder.path) renderFolderPhotos(); else renderFolder(); }
   else if (currentPage === "review" && photos.length) applyFilter(list[idx]?.n);
@@ -2745,109 +2749,6 @@ $("rv-keep").onclick = async () => {
     const f = filters().find(x => x.id === $("filter").value);
     if (f && !f.test(p)) applyFilter(p.n); else loadReview();
   } catch { toast("Couldn't save that"); }
-};
-
-// ---------------------------------------------------------------- your taste
-// What Photo Studio has learned from your choices (taste.py), shown plainly,
-// with a switch and a way to forget it.
-function renderTaste(t) {
-  $("taste-on").checked = !!t.on;
-  $("taste-sub").textContent = t.when ? `Updated ${t.when}${t.decisions ? ` · ${plural(t.decisions, "decision")} recorded since it started` : ""}` : "Nothing learned yet";
-  const host = $("taste-lines"); host.innerHTML = "";
-  for (const l of t.lines || []) {
-    const r = document.createElement("div"); r.className = `taste-row${l.used && t.on ? " used" : ""}`;
-    r.innerHTML = `<span class="dot"></span><div><div class="t"></div><div class="s"></div></div><span class="tag"></span>`;
-    r.querySelector(".t").textContent = l.what; r.querySelector(".s").textContent = l.text;
-    r.querySelector(".tag").textContent = l.used ? (t.on ? "IN USE" : "OFF") : "LEARNING";
-    host.appendChild(r);
-  }
-}
-async function loadTaste() { try { renderTaste(await api("/api/taste")); } catch {} }
-$("taste-on").onchange = async e => {
-  try { renderTaste(await api("/api/taste", { on: e.target.checked })); toast(e.target.checked ? "New shoots will use what's learned" : "New shoots won't use what's learned"); }
-  catch { toast("Couldn't change that"); }
-};
-$("taste-learn").onclick = async () => {
-  $("taste-learn").disabled = true;
-  try { renderTaste(await api("/api/taste/learn", {})); toast("Updated from all your clients"); } catch { toast("Couldn't learn right now"); }
-  $("taste-learn").disabled = false;
-};
-$("taste-forget").onclick = async () => {
-  if (!(await askYesNo("Forget what's learned?", "Photo Studio goes back to its built-in settings. Your photos, picks and edits aren't touched, and it can learn again from them with Learn now.", "Forget", true))) return;
-  try { renderTaste(await api("/api/taste/forget", {})); toast("Forgotten"); } catch { toast("Couldn't do that"); }
-};
-
-// ---------------------------------------------------------------- Settings page
-// App-wide choices (server.py settings_status). Appearance is wired up with the
-// header's theme button; Your taste is above.
-let setData = null, setFineTimer = 0;
-async function loadSettings() {
-  try { showSettings(await api("/api/settings")); } catch { toast("Couldn't load settings"); }
-}
-function showSettings(d) {
-  setData = d;
-  const bk = d.backups;
-  $("set-backup-sub").textContent = `Each client's edits, picks and groups are copied once a day; the last ${bk.kept} days are kept.`;
-  $("set-backup-folder").textContent = bk.folder + (bk.custom ? "" : " (default)");
-  $("set-backup-reset").hidden = !bk.custom;
-  $("set-backup-last").textContent = bk.last ? `Last backup ${bk.last === isoDay(new Date()) ? "today" : bk.last}` : "No backups yet";
-  $("set-clients").textContent = d.clients;
-  const web = $("set-web"), size = String(d.delivery.web_size);
-  if (![...web.options].some(o => o.value === size)) web.add(new Option(size, size));
-  web.value = size;
-  $("set-zip").checked = !!d.delivery.zip;
-  const th = $("set-touch");
-  if (!th.children.length) for (const [k, label] of TOUCH) {
-    const row = document.createElement("div"); row.className = "row"; row.dataset.k = k;
-    row.innerHTML = `<label></label><output></output><input type="range" min="0" max="100" step="1" aria-label="${label}">`;
-    row.querySelector("label").textContent = label;
-    const input = row.querySelector("input");
-    input.addEventListener("input", () => { row.querySelector("output").textContent = input.value; saveSetDelivery({ touch: touchValues() }); });
-    th.appendChild(row);
-  }
-  for (const row of th.children) if (!row.contains(document.activeElement)) {
-    row.querySelector("input").value = d.delivery.touch[row.dataset.k];
-    row.querySelector("output").textContent = d.delivery.touch[row.dataset.k];
-  }
-  const f = d.fine, busy = f.state === "downloading" || f.state === "installing";
-  $("set-fine").textContent = f.installed ? "Installed. Lens blur draws hair and edges more finely."
-    : busy ? `${f.message} ${Math.round(f.progress * 100)}%`
-    : !f.can_install ? "Available in the Photo Studio app."
-    : f.state === "error" ? `${f.message}.` : `Finer edges around hair for Lens blur, about ${f.download_mb} MB.`;
-  $("set-fine-get").hidden = f.installed || busy || !f.can_install;
-  $("set-fine-get").textContent = f.state === "error" ? "Try again" : "Download";
-  clearTimeout(setFineTimer);
-  if (busy && currentPage === "settings") setFineTimer = setTimeout(loadSettings, 1000);
-}
-function touchValues() {
-  return Object.fromEntries([...$("set-touch").children].map(r => [r.dataset.k, +r.querySelector("input").value]));
-}
-let setSaveTimer = 0;
-function saveSetDelivery(change) {
-  clearTimeout(setSaveTimer);
-  setSaveTimer = setTimeout(() => api("/api/settings/delivery", change).then(showSettings).catch(() => toast("Couldn't save that")), 400);
-}
-$("set-web").onchange = e => saveSetDelivery({ web_size: +e.target.value });
-$("set-zip").onchange = e => saveSetDelivery({ zip: e.target.checked });
-$("set-touch-reset").onclick = () => saveSetDelivery({ touch: setData.touch_defaults });
-menuSelect($("set-web"));
-async function setBackups(action, done) {
-  try { showSettings(await api("/api/settings/backups", { action })); if (done) toast(done); }
-  catch { toast("Couldn't do that"); }
-}
-$("set-backup-choose").onclick = () => setBackups("choose");
-$("set-backup-reset").onclick = () => setBackups("reset", "Backups go to the default folder");
-$("set-backup-now").onclick = async () => {
-  $("set-backup-now").disabled = true;
-  await setBackups("now", "Backed up");
-  $("set-backup-now").disabled = false;
-};
-$("set-backup-reveal").onclick = () => api("/api/settings/reveal", { what: "backups" }).catch(() => toast("Couldn't open that folder"));
-$("set-clients-reveal").onclick = () => api("/api/settings/reveal", { what: "clients" }).catch(() => toast("Couldn't open that folder"));
-$("set-fine-get").onclick = async () => {
-  try { await api("/api/extras/install", {}); } catch { return toast("Couldn't start the download"); }
-  fine = null;   // the editor's note asks again
-  loadSettings();
 };
 
 // ---------------------------------------------------------------- delivery (Export tab)
