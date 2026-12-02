@@ -10,6 +10,7 @@
   catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
 <link rel="stylesheet" href="/web/eztheme-studio.css">
+<link rel="stylesheet" href="/web/dist/react.css">
 <link rel="stylesheet" href="/web/editor.css">
 <link rel="icon" href="/web/logo.svg" type="image/svg+xml">
 </head>
@@ -263,111 +264,12 @@
   </section>
 
   <!-- Clients: each client's folders; opening a photo goes to Review -->
-  <section class="page" id="page-clients" hidden>
-    <div class="page-head">
-      <span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
-      <div class="head-text">
-        <nav class="crumbs" id="crumbs" aria-label="Where you are" hidden></nav>
-        <div class="head-line"><h1 id="clients-title">Clients</h1><span class="sub" id="folders-sub"></span></div>
-        <div class="client-status" id="client-status" hidden></div>
-      </div>
-      <span class="spacer"></span>
-      <div class="toolbar" id="client-actions" style="margin:0"></div>
-    </div>
-    <!-- At the top: your shoots, with where each one stands -->
-    <div class="library" id="library" hidden>
-      <div class="chips lib-filters" id="lib-filters" role="group" aria-label="Show"></div>
-      <div class="lib-grid" id="lib-grid"></div>
-    </div>
-    <!-- Inside a client: its folders and photos -->
-    <div class="folders-grid" id="folders-grid">
-      <div class="drop-card" id="drop-card">
-        <div class="coverage" id="coverage" hidden></div>
-        <div class="person-bar" id="person-bar" hidden>
-          <span class="face-slot" id="pb-face"></span>
-          <input id="pb-name" placeholder="Name" aria-label="Name">
-          <span id="pb-role"></span>
-          <span class="status" id="pb-sub"></span>
-        </div>
-        <div class="tiles" id="folder-subs"></div>
-        <div class="pgrid" id="folder-photos"></div>
-        <div class="drop-veil" aria-hidden="true"><div><b>Drop photos to add them</b><span id="drop-where"></span></div></div>
-        <div class="upload-bar" id="upload-bar" hidden><span id="upload-text"></span><div class="track"><i id="upload-fill"></i></div></div>
-        <input type="file" id="upload-pick" accept=".jpg,.jpeg,image/jpeg" multiple hidden>
-      </div>
-    </div>
-  </section>
+  <!-- Clients is a React page (web/react/clients/ClientsPage.jsx), mounted here. -->
+  <section class="page" id="page-clients" hidden></section>
 
   <!-- Settings -->
-  <section class="page" id="page-settings" hidden>
-    <div class="page-head">
-      <span class="tile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-      <h1>Settings</h1>
-    </div>
-    <div class="settings">
-      <div class="card">
-        <h3>Appearance</h3>
-        <div class="set-row">
-          <div><div class="t">Look</div><div class="s">Match Mac follows your Mac's light or dark setting.</div></div>
-          <div class="tabs" id="set-theme" role="group" aria-label="Appearance"></div>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Delivery defaults</h3>
-        <p class="status set-note">For every client whose own Export settings you haven't changed.</p>
-        <div class="set-row">
-          <div><div class="t">Web size</div><div class="s">Long edge of the sharing copies, in pixels.</div></div>
-          <select id="set-web" aria-label="Web size"><option value="1600">1600</option><option value="2048">2048</option><option value="2560">2560</option><option value="3000">3000</option><option value="4096">4096</option></select>
-        </div>
-        <label class="set-row"><div><div class="t">Also make a zip</div><div class="s">One file of each set, next to the folder.</div></div><input type="checkbox" class="switch" id="set-zip"></label>
-        <div class="set-row set-touch">
-          <div><div class="t">Signature finishing touches</div><div class="s">How strong each touch starts out.</div></div>
-          <div id="set-touch"></div>
-          <button class="btn" id="set-touch-reset">Back to Photo Studio's</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Backups</h3>
-        <p class="status set-note" id="set-backup-sub"></p>
-        <div class="set-row">
-          <div class="set-path"><div class="t">Folder</div><div class="s" id="set-backup-folder"></div></div>
-          <div class="toolbar">
-            <button class="btn" id="set-backup-reveal">Show in Finder</button>
-            <button class="btn" id="set-backup-choose">Change…</button>
-            <button class="btn" id="set-backup-reset" hidden>Use default</button>
-          </div>
-        </div>
-        <div class="set-row">
-          <div><div class="t">Back up now</div><div class="s" id="set-backup-last"></div></div>
-          <button class="btn" id="set-backup-now">Back up now</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Storage</h3>
-        <div class="set-row">
-          <div class="set-path"><div class="t">Clients folder</div><div class="s" id="set-clients"></div></div>
-          <button class="btn" id="set-clients-reveal">Show in Finder</button>
-        </div>
-        <div class="set-row">
-          <div><div class="t">Fine edges</div><div class="s" id="set-fine"></div></div>
-          <button class="btn" id="set-fine-get" hidden>Download</button>
-        </div>
-      </div>
-    <div class="card taste-card set-wide" id="taste-card">
-      <div class="card-head">
-        <div><h3>Your taste</h3><div class="status" id="taste-sub"></div></div>
-        <span class="spacer"></span>
-        <label class="mini-switch">Use it for new shoots <input type="checkbox" class="switch" id="taste-on"></label>
-      </div>
-      <p class="status" style="margin:0 0 6px">What Photo Studio has learned from your own choices (your Best Of, Clean up and the edits you make after Prepare). It all stays on this Mac.</p>
-      <div id="taste-lines"></div>
-      <div class="toolbar" style="margin:12px 0 0">
-        <button class="btn" id="taste-learn">Learn now</button>
-        <button class="btn" id="taste-forget">Forget what's learned</button>
-      </div>
-    </div>
-    </div>
-  </section>
+  <!-- Settings is a React page (web/react/SettingsPage.jsx), mounted here. -->
+  <section class="page" id="page-settings" hidden></section>
 </main>
 
 <!-- Clean up: review the photos suggested to set aside -->
@@ -412,5 +314,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module" src="/web/app.js"></script>
+<script type="module" src="/web/dist/react.js"></script>
 </body>
 </html>

@@ -871,11 +871,14 @@ CODE_SETTLE = 1.5   # wait for a burst of saves to finish
 
 def code_files():
     out = {}
-    for f in os.listdir(os.path.join(APP, "web")):
-        if f.endswith(".css"):
-            out[os.path.join(APP, "web", f)] = "css"
-        elif f.endswith((".js", ".html")):
-            out[os.path.join(APP, "web", f)] = "page"
+    web = os.path.join(APP, "web")
+    dist = os.path.join(web, "dist")   # the React pages, rebuilt by `npm run dev`
+    for d in (web, dist):
+        for f in (os.listdir(d) if os.path.isdir(d) else []):
+            if f.endswith(".css"):
+                out[os.path.join(d, f)] = "css"
+            elif f.endswith((".js", ".html")):
+                out[os.path.join(d, f)] = "page"
     for f in os.listdir(APP):
         if f.endswith(".py"):
             out[os.path.join(APP, f)] = "server"
@@ -1329,7 +1332,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path in ("/", "/index.html"):
                 self.send_file(os.path.join(APP, "web", "editor.html"), "text/html; charset=utf-8", cache=False)
-            elif path.startswith("/web/") and path.count("/") == 2:
+            elif path.startswith("/web/") and (path.count("/") == 2 or (path.startswith("/web/dist/") and path.count("/") == 3)):
+                # /web/<file>, and /web/dist/<file>: the React pages' bundle (npm run build).
                 f = os.path.join(APP, "web", path[5:])
                 kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}.get(os.path.splitext(f)[1])
                 self.send_file(f, kind, cache=False) if kind and os.path.isfile(f) else self.send(404, {"error": "not found"})

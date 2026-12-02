@@ -852,7 +852,7 @@ $("back").onclick = () => {
   if (homeData.current && f.split("/")[0] !== homeData.current) store.set("folder", `${homeData.current}/Originals`);
   // The photo shrinks back into its tile (its moment's, or its own).
   const name = cur?.name;
-  hero(name && $("canvas"), () => showPage("clients"), () => photoTile(name));
+  hero(name && $("canvas"), () => showPage("clients"), () => window.photoStudio.pages?.clients?.tileFor(name));
 };
 $("undo").onclick = () => stepHistory(undoStack, redoStack);
 $("redo").onclick = () => stepHistory(redoStack, undoStack);
@@ -942,7 +942,7 @@ function showPage(id) {
   if (id === "folders") id = "clients";
   if (!["clients", "review", "settings"].includes(id)) id = "clients";   // "home" (the old start page) and "guide" (removed) too
   currentPage = id;
-  if (id !== "clients") $("nav-back").hidden = true;   // the editor has its own; set again by renderFolder
+  if (id !== "clients") $("nav-back").hidden = true;   // the editor has its own; the Clients page sets it (setBack)
   for (const sec of document.querySelectorAll(".page")) sec.hidden = sec.id !== `page-${id}`;
   for (const b of document.querySelectorAll(".rail button")) b.setAttribute("aria-current", b.dataset.page === (id === "review" ? "clients" : id) ? "page" : "false");
   placeRailTab();
@@ -951,8 +951,8 @@ function showPage(id) {
   document.body.classList.toggle("editing", id === "review");
   if (id !== "review") document.body.classList.remove("focus");
   if (id === "review") draw();
-  if (id === "settings") { loadSettings(); loadTaste(); }
-  if (id === "clients") return openFolder(store.get("folder", ""));
+  dispatchEvent(new CustomEvent("ps:page", { detail: { id } }));   // React pages (web/react) load when shown
+  if (id === "clients") return window.photoStudio.pages?.clients?.show();   // React (web/react/clients)
 }
 for (const b of document.querySelectorAll(".rail button")) b.onclick = () => showPage(b.dataset.page);
 // The open tab's shape slides to the tab you pick (placed without moving at first).
@@ -983,13 +983,7 @@ function showTheme() {
   b.title = `Appearance: ${THEMES[now][0]} (click for ${THEMES[next][0]})`;
   b.setAttribute("aria-label", b.title);
   b.onclick = () => { setTheme(next); toast(`Appearance: ${THEMES[next][0]}`); };
-  const seg = $("set-theme");   // the same choice on the Settings page
-  if (!seg.children.length) for (const [k, [label]] of Object.entries(THEMES)) {
-    const s = document.createElement("button"); s.textContent = label; s.dataset.theme = k;
-    s.onclick = () => setTheme(k);
-    seg.appendChild(s);
-  }
-  for (const s of seg.children) s.setAttribute("aria-pressed", s.dataset.theme === now);
+  dispatchEvent(new CustomEvent("ps:theme", { detail: { theme: now } }));   // the Settings page (React) shows it too
 }
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -997,8 +991,41 @@ function setTheme(t) {
   showTheme();
 }
 showTheme();
+
+// What the React pages (web/react, bridge.js) may call. They never touch this
+// file's DOM; they ask through here, and hear about pages and the theme from
+// the ps:page and ps:theme events.
+window.photoStudio = {
+  toast,
+  askYesNo,
+  tell,
+  modal,
+  setTheme,
+  hero,
+  heroes,
+  rolePicker,
+  faceEl,
+  morphFace,
+  fineChanged() { fine = null; },   // fine edges were (un)installed: the editor's note asks again
+  pages: window.photoStudio?.pages || {},   // React pages app.js calls into (registerPage)
+  editPhoto: (...a) => editPhoto(...a),
+  openLightbox: (...a) => openLightbox(...a),
+  cleanupClient: name => cleanupClient(name),
+  // The back arrow beside the search: { title, onClick }, or null to hide it.
+  setBack(spec) {
+    const back = $("nav-back");
+    back.hidden = !spec;
+    if (!spec) return;
+    back.title = spec.title;
+    back.setAttribute("aria-label", spec.title);
+    back.onclick = spec.onClick;
+  },
+  clientsChanged: c => setClients(c),
+  // A person was named on the Clients page: the editor's People tab shows it too.
+  peopleSaved(client, data) { if (client === homeData.current) { people = data; renderPeopleList(); renderWho(); } },
+};
 $("search").addEventListener("input", () => {
-  if (currentPage === "clients") { if (folder.path) renderFolderPhotos(); else renderFolder(); }
+  if (currentPage === "clients") dispatchEvent(new CustomEvent("ps:search", { detail: { q: $("search").value } }));
   else if (currentPage === "review" && photos.length) applyFilter(list[idx]?.n);
 });
 $("search").addEventListener("keydown", e => {
@@ -1051,37 +1078,9 @@ function renderPills() {
 
 // ---------------------------------------------------------------- home
 let homeData = { clients: [], current: null };
-// Home: Continue, Needs your attention (only when there is something),
-// and one row per client, most recently worked on first.
-const shortDate = d => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
-function stage(cl) {
-  // [what it says, next button label, what the button does]
-  if (!cl.count) return ["No photos yet", "Add photos", () => { store.set("folder", `${cl.name}/Originals`); showPage("clients"); }];
-  if (!cl.prepared) return [`${cl.count} photos · not prepared`, "Prepare", () => prepareClient(cl.name)];
-  if (cl.new_photos) return [`${plural(cl.new_photos, "new photo")} added since Prepare`, `Prepare ${cl.new_photos} new`, () => prepareClient(cl.name)];
-  if (cl.stale) return [`${cl.stale} changed since export`, "Re-export", () => openClient(cl.name, true, "best")];
-  if (cl.exported < cl.best) return [`Editing · ${cl.exported} of ${cl.best} Best Of exported`, "Review & export", () => openClient(cl.name, true, "best")];
-  return [`Ready to deliver · ${cl.exported} exported`, "Mark delivered", () => setMeta(cl.name, { delivered: true })];
-}
-async function setMeta(name, change) {
-  try {
-    await api("/api/clients/meta", { name, ...change });
-    setClients(await api("/api/clients"));
-    if (currentPage === "clients" && !folder.path) renderLibrary();
-  } catch { toast("Couldn't save that"); }
-}
 // The clients list (from /api/clients) that the Clients page and the editor use.
 function setClients(c) {
   homeData = c;
-}
-async function openClient(name, toReview, filter) {
-  if (name !== homeData.current) {
-    await api("/api/clients/open", { name });
-    store.set("photo", "");
-  }
-  if (filter) store.set("filter", filter);
-  if (toReview) store.set("page", "review");
-  if (name !== homeData.current || filter || toReview) { location.hash = ""; location.reload(); }
 }
 
 // ---------------------------------------------------------------- clients
@@ -1116,31 +1115,6 @@ function setupClients(c) {
   $("prep-status").textContent = !info ? "" : info.prepared ? `Prepared ${info.prepared_when || ""}` : info.count ? `${info.count} photos, not prepared yet` : "No photos yet";
 }
 
-// New client: name and session date make the folder name.
-async function newClient() {
-  const preview = document.createElement("div"); preview.className = "preview";
-  await modal({
-    title: "New client",
-    text: "Photo Studio makes a folder for this shoot and opens its Originals folder, ready for you to copy the photos in.",
-    fields: [{ name: "client", label: "Client or family", placeholder: "Garcia Family", required: true },
-             { name: "date", label: "Session date", type: "date", value: isoDay(new Date()), required: true }],
-    ok: "Create client",
-    extra: preview,
-    onInput: (inp, target) => {
-      const n = inp.client.value.trim();
-      preview.innerHTML = n ? `Folder: <b></b>` : "Folder name appears here.";
-      if (n) preview.querySelector("b").textContent = inp.date.value ? `${n} - ${inp.date.value}` : n;
-    },
-    submit: async v => {
-      if (!v.client) return "Please enter a client or family name.";
-      const name = v.date ? `${v.client} - ${v.date}` : v.client;
-      const r = await fetch("/api/clients/new", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) return j.error || "Couldn't create that client";
-      store.set("photo", ""); store.set("filter", "all"); store.set("page", "review"); location.hash = ""; location.reload();
-    },
-  });
-}
 $("show-originals").onclick = () => api("/api/clients/reveal", {}).catch(() => {});
 
 // ---------------------------------------------------------------- prepare
@@ -1183,577 +1157,15 @@ $("prepare").onclick = async () => {
   } catch { toast("Couldn't start Prepare"); }
 };
 
-// ---------------------------------------------------------------- folders
-const FOLDER_SVG = `<svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+// The lightbox shows photos the Clients page (React) hands over: { client,
+// photos, thumbAt(i) → the tile <img> to grow from and shrink back into }.
 const encPath = p => p.split("/").map(encodeURIComponent).join("/");
-let folder = { path: "", folders: [], photos: [] };
-// "<client>/@people" and "<client>/@people/p3" are the People pages: not real
-// folders, built from who Prepare found in each photo.
-const PEOPLE_SVG = `<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3 2.8 3 6"/></svg>`;
-const faceUrl = (client, id, size = 320) => `/face/${id}?client=${encodeURIComponent(client)}&size=${size}`;
-const ROLE_LABEL = { parent: "Parent", child: "Child", grandparent: "Grandparent", other: "Other family", ignore: "Not in the family" };
-const personLabel = (data, id) => (data.people || []).find(q => q.id === id)?.name || `Person ${id.slice(1)}`;
-async function loadClientPeople(client) {
-  try { return await api(`/api/people?client=${encodeURIComponent(client)}`); } catch { return { ready: false }; }
+let lbIndex = -1, lb = { client: null, photos: [], thumbAt: () => null };
+const shownPhotos = () => lb.photos;
+function openLightbox(client, photos, i, from, thumbAt) {
+  lb = { client, photos, thumbAt: thumbAt || (() => null) };
+  return showLightbox(i, from);
 }
-function peopleFolder(path, client, pid, data) {
-  const f = { path, client, virtual: "people", pid, people: data, folders: [], photos: [] };
-  if (!data.ready) return f;
-  if (pid) {
-    f.photos = Object.entries(data.photos).filter(([, ids]) => ids.includes(pid))
-      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-      .map(([key]) => ({ name: key, path: `${client}/Originals/${key}`, key, size: 0 }));
-  } else {
-    f.folders = data.people.map(q => ({
-      name: personLabel(data, q.id), path: `${client}/@people/${q.id}`, coverUrl: faceUrl(client, q.id),
-      sub: [ROLE_LABEL[q.role], `in ${plural(q.count, "photo")}`].filter(Boolean).join(" · "),
-    }));
-  }
-  return f;
-}
-// "<client>/@moments" is the Moments page: one tile per burst of frames, its
-// cover the Best Of pick (or the sharpest frame). A tile opens it in Review.
-const MOMENTS_SVG = `<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h11"/></svg>`;
-async function loadClientMoments(client) {
-  try { return await api(`/api/moments?client=${encodeURIComponent(client)}`); } catch { return { ready: false }; }
-}
-const unpicked = data => data.moments.filter(m => !m.best && m.aside < m.frames).length;
-// A moment's name: its group ("Family of four") once people are tagged; before
-// that, who's in it from the faces Prepare found ("Mom & Dad", "4 people", "Candid").
-function momentName(m, i, ppl) {
-  if (m.group) return m.group;
-  if (!ppl?.ready) return `Moment ${i + 1}`;
-  const skip = new Set(ppl.people.filter(q => q.role === "ignore").map(q => q.id));
-  const ids = [...new Set((m.keys || []).flatMap(k => ppl.photos[k] || []))].filter(id => !skip.has(id));
-  if (!ids.length) return "Candid";   // no faces to the camera: a toss, a walk away
-  const names = ids.map(id => ppl.people.find(q => q.id === id)?.name).filter(Boolean);
-  if (names.length === ids.length && ids.length <= 3) return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
-  return ids.length === 1 ? "Just one person" : plural(ids.length, "person").replace("persons", "people");
-}
-function momentsFolder(path, client, data, ppl) {
-  const f = { path, client, virtual: "moments", moments: data, folders: [], photos: [] };
-  if (!data.ready) return f;
-  f.folders = data.moments.map((m, i) => ({
-    name: momentName(m, i, ppl), cover: `${client}/Originals/${m.cover}`, icon: MOMENTS_SVG,
-    path: `${client}/@moments/${i + 1}`, todo: !m.best && m.aside < m.frames,
-    sub: [plural(m.frames, "frame"), m.best ? `★ ${m.best} Best Of` : m.aside < m.frames ? "" : "All set aside"].filter(Boolean).join(" · "),
-    flag: !m.best && m.aside < m.frames ? "No Best Of yet" : "",
-    open: from => editPhoto({ key: m.cover }, "review", from),
-  }));
-  return f;
-}
-// Into a folder: the card or tile grows into the folder's page. Back out: the
-// page shrinks into the card or tile you came from.
-// Originals' contact sheet unfolds instead: its photos fly to the first ones in
-// the grid, and the grid's first ones fold back into it.
-function goFolder(path, from) {
-  const was = folder?.path || "", depth = path ? path.split("/").length : 0;
-  const cells = tile => [...(tile?.querySelectorAll(".mosaic img") || [])];
-  if (!from && was.startsWith(path ? path + "/" : "") && was !== path) {
-    const child = was.split("/").slice(0, depth + 1).join("/");
-    const tile = () => document.querySelector(`[data-path="${CSS.escape(child)}"]`);
-    if (was === child && /\/Originals$/.test(child)) return heroes(gridShown(9), () => openFolder(path), () => cells(tile()));
-    return hero($("drop-card"), () => openFolder(path), tile);
-  }
-  if (cells(from).length && /\/Originals$/.test(path)) {
-    const open = async () => {   // the photos they land on, decoded (but not waiting long)
-      await openFolder(path);
-      await Promise.race([Promise.all(gridShown(9).map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 250))]);
-    };
-    return heroes(cells(from), open, () => gridShown(9));
-  }
-  return hero(from, () => openFolder(path), () => $("drop-card"));
-}
-// The first n photo tiles on screen in the folder's grid.
-function gridShown(n) {
-  const h = innerHeight;
-  return [...$("folder-photos").querySelectorAll(":scope > button img")].filter(im => {
-    const r = im.getBoundingClientRect();
-    return r.bottom > 0 && r.top < h;
-  }).slice(0, n);
-}
-async function openFolder(path) {
-  const m = path.match(/^(.+?)\/@people(?:\/(p\d+))?$/), mo = path.match(/^(.+?)\/@moments$/);
-  try {
-    if (mo) {
-      const [data, ppl] = await Promise.all([loadClientMoments(mo[1]), loadClientPeople(mo[1])]);
-      folder = momentsFolder(path, mo[1], data, ppl);
-    } else if (m) {
-      folder = peopleFolder(path, m[1], m[2], await loadClientPeople(m[1]));
-    } else {
-      folder = await api(`/api/folders?path=${encodeURIComponent(path)}`);
-      // Inside a client, People sits next to its real folders.
-      const parts = folder.path.split("/");
-      if (parts.length === 1 && parts[0]) {
-        const [data, mom] = await Promise.all([loadClientPeople(parts[0]), loadClientMoments(parts[0])]);
-        if (mom.ready && mom.moments.length) {
-          const open = unpicked(mom);
-          folder.folders.unshift({ name: "Moments", path: `${parts[0]}/@moments`, icon: MOMENTS_SVG,
-                                   cover: `${parts[0]}/Originals/${(mom.moments.find(x => x.best) || mom.moments[0]).cover}`,
-                                   sub: `${plural(mom.moments.length, "moment")}${open ? ` · ${open} without a Best Of` : ""}` });
-        }
-        // Originals and Exports each get a look of their own (one photo each looked the same):
-        // Originals is a contact sheet from across the shoot, Exports one finished print.
-        const cl = homeData.clients.find(c => c.name === parts[0]);
-        for (const f of folder.folders) {
-          if (f.name === "Originals" && mom.ready && mom.moments.length >= 9) {
-            const n = mom.moments.length, pick = [...Array(9)].map((_, i) => mom.moments[Math.round(i * (n - 1) / 8)].cover);
-            f.mosaic = { urls: pick.map(k => `/file-thumb/${encPath(`${parts[0]}/Originals/${k}`)}`), cols: 3 };
-          }
-          if (f.name === "Exports" && f.cover) {
-            f.print = true;
-            f.flag = cl?.stale ? `${cl.stale} to re-export` : cl?.best && cl.exported >= cl.best ? "Ready to send" : "";
-          }
-        }
-        if (data.ready && data.people.length) {
-          const named = data.people.filter(q => q.name).length;
-          const faces = data.people.filter(q => q.role !== "ignore").slice(0, 6).map(q => faceUrl(parts[0], q.id, 240));
-          folder.folders.unshift({ name: "People", path: `${parts[0]}/@people`, coverUrl: faceUrl(parts[0], data.people[0].id), mosaic: { urls: faces, cols: 2 },
-                                   sub: `${plural(data.people.length, "person").replace("persons", "people")}${named < data.people.length ? ` · ${data.people.length - named} to name` : ""}` });
-        }
-      }
-    }
-  } catch {
-    if (path) return openFolder("");
-    return;
-  }
-  store.set("folder", folder.path);
-  renderFolder();
-}
-// ---------------------------------------------------------------- client library
-// The top of the Clients page: one card per shoot (cover, name, date, where it
-// stands, Best Of progress and the next step), filtered by stage.
-const LIB_FILTERS = [["all", "All"], ["active", "In progress"], ["ready", "Ready to deliver"], ["delivered", "Delivered"]];
-function libState(cl) {
-  if (cl.delivered) return "delivered";
-  return cl.prepared && !cl.new_photos && !cl.stale && cl.best && cl.exported >= cl.best ? "ready" : "active";
-}
-// "Garcia Family - 2026-11-02 (test)" → title "Garcia Family", tag "test" (the date is shown on its own).
-function splitClientName(name) {
-  const m = name.match(/^(.*?)\s*-\s*\d{4}-\d{2}-\d{2}\s*(?:\((.+)\))?\s*$/);
-  return m && m[1] ? { title: m[1], tag: m[2] || "" } : { title: name, tag: "" };
-}
-const longDate = d => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
-function libPill(cl) {
-  // [label, style]
-  if (cl.delivered) return ["Delivered", "done"];
-  if (!cl.count) return ["No photos yet", "quiet"];
-  if (!cl.prepared) return ["Needs Prepare", "todo"];
-  if (cl.new_photos) return [`${cl.new_photos} new to prepare`, "todo"];
-  if (cl.stale) return ["Re-export", "todo"];
-  return libState(cl) === "ready" ? ["Ready to deliver", "ready"] : ["Editing", "work"];
-}
-function libCard(cl) {
-  const card = document.createElement("article");
-  card.className = "lib-card";
-  const { title, tag } = splitClientName(cl.name);
-  const [pill, tone] = libPill(cl);
-  card.innerHTML = `<div class="lib-cover"></div>
-    <div class="lib-body">
-      <div class="lib-top"><span class="pill"></span><span class="spacer"></span></div>
-      <h3><button class="lib-title"></button></h3>
-      <div class="lib-meta"></div>
-      <div class="lib-progress" hidden><div class="bar"><i></i></div><div class="lib-prog-text"></div></div>
-      <div class="lib-actions"></div>
-    </div>`;
-  const cover = card.querySelector(".lib-cover");
-  if (cl.cover) {
-    const img = document.createElement("img"); img.alt = ""; img.loading = "lazy";
-    img.src = `/file-card/${encPath(`${cl.name}/Originals/${cl.cover}`)}`;
-    cover.appendChild(img);
-  } else cover.innerHTML = MOMENTS_SVG;
-  const p = card.querySelector(".pill"); p.textContent = pill; p.dataset.tone = tone;
-  const t = card.querySelector(".lib-title"); t.textContent = title;
-  if (tag) { const s = document.createElement("span"); s.className = "lib-tag"; s.textContent = tag; t.appendChild(s); }
-  t.title = cl.name;
-  card.querySelector(".lib-meta").textContent = [cl.session && longDate(cl.session), plural(cl.count, "photo")].filter(Boolean).join(" · ");
-  // Progress: Best Of photos you've edited by hand, then exported.
-  const prog = card.querySelector(".lib-progress"), txt = card.querySelector(".lib-prog-text");
-  if (cl.delivered) {
-    prog.hidden = false; prog.classList.add("done");
-    txt.textContent = `Delivered ${shortDate(cl.delivered)} · ${cl.exported} exported`;
-  } else if (cl.prepared && cl.best) {
-    prog.hidden = false;
-    const ready = libState(cl) === "ready";
-    const n = ready ? cl.best : Math.min(cl.best_edited || 0, cl.best);
-    prog.querySelector("i").style.width = `${Math.round(100 * n / cl.best)}%`;
-    txt.innerHTML = ready ? `All <b class="num">${cl.best}</b> Best Of exported`
-      : `<b class="num">${n}</b> of ${cl.best} Best Of edited${cl.exported ? ` · ${cl.exported} exported` : ""}`;
-  }
-  // The cover is the whole card: status at the top, the name, date
-  // and progress at the bottom (over a soft fade on a photo). With a photo there
-  // are no buttons; the card opens the client, whose page has Review, Re-export
-  // and Mark delivered. Without one (no photos yet) the next step is a button.
-  const cap = document.createElement("div"); cap.className = "lib-cap";
-  cap.append(card.querySelector("h3"), card.querySelector(".lib-meta"), prog);
-  if (!cl.cover) {
-    const acts = card.querySelector(".lib-actions"), b = document.createElement("button");
-    if (cl.delivered) {
-      b.className = "btn"; b.textContent = "Not delivered";
-      b.onclick = () => setMeta(cl.name, { delivered: false });
-    } else {
-      const [, label, fn] = stage(cl);
-      b.className = "btn tonal"; b.textContent = label; b.onclick = fn;
-    }
-    acts.appendChild(b);
-    cap.appendChild(acts);
-  }
-  cover.append(card.querySelector(".lib-top"), cap);
-  card.querySelector(".lib-body").remove();
-  card.classList.add(cl.cover ? "photo" : "blank");
-  // The card opens the client's folders; its buttons do their own thing.
-  card.dataset.path = cl.name;
-  card.onclick = e => { if (!e.target.closest("button:not(.lib-title)")) goFolder(cl.name, card); };
-  return card;
-}
-// Inside a client, under its name: the same stage and progress as its card.
-function renderClientStatus(cl) {
-  const host = $("client-status");
-  host.innerHTML = "";
-  const [label, tone] = libPill(cl);
-  const p = document.createElement("span"); p.className = "pill"; p.dataset.tone = tone; p.textContent = label;
-  host.appendChild(p);
-  const t = document.createElement("span"); t.className = "status";
-  if (cl.delivered) t.textContent = `Delivered ${shortDate(cl.delivered)}`;
-  else if (cl.prepared && cl.best) t.innerHTML = `<b class="num">${Math.min(cl.best_edited || 0, cl.best)}</b> of ${cl.best} Best Of edited · ${cl.exported} exported`;
-  host.appendChild(t);
-  host.hidden = false;
-}
-function renderLibrary() {
-  const q = $("search").value.trim().toLowerCase();
-  const all = homeData.clients.filter(cl => !q || cl.name.toLowerCase().includes(q));
-  const count = { all: all.length };
-  for (const cl of all) count[libState(cl)] = (count[libState(cl)] || 0) + 1;
-  let f = store.get("libFilter", "all");
-  if (!LIB_FILTERS.some(([id]) => id === f)) f = "all";
-  const fl = $("lib-filters"); fl.innerHTML = "";
-  for (const [id, label] of LIB_FILTERS) {
-    const b = document.createElement("button"); b.className = "chip";
-    b.setAttribute("aria-pressed", id === f);
-    b.innerHTML = `<span></span><b>${count[id] || 0}</b>`;
-    b.querySelector("span").textContent = label;
-    b.onclick = () => { store.set("libFilter", id); renderLibrary(); };
-    fl.appendChild(b);
-  }
-  const order = { active: 0, ready: 1, delivered: 2 };
-  const shown = all.filter(cl => f === "all" || libState(cl) === f).sort((a, b) =>
-    order[libState(a)] - order[libState(b)]
-    || (libState(a) === "delivered" ? b.delivered.localeCompare(a.delivered) : (b.last_when || 0) - (a.last_when || 0) || (b.session || "").localeCompare(a.session || ""))
-    || a.name.localeCompare(b.name));
-  const grid = $("lib-grid"); grid.innerHTML = "";
-  for (const cl of shown) grid.appendChild(libCard(cl));
-  if (!shown.length && (q || f !== "all")) {
-    grid.innerHTML = `<p class="status lib-empty">${q ? "No clients match your search." : f === "delivered" ? "Nothing delivered yet." : f === "ready" ? "Nothing ready to deliver yet." : "Nothing in progress."}</p>`;
-  }
-  if (!q && (f === "all" || f === "active")) {
-    const add = document.createElement("button"); add.className = "lib-add";
-    add.innerHTML = `<span class="plus">＋</span><b>New client</b><span>A name and the session date, then add the photos</span>`;
-    add.onclick = newClient;
-    grid.appendChild(add);
-  }
-  $("folders-sub").textContent = plural(homeData.clients.length, "client");
-}
-function renderFolder() {
-  const top = !folder.path;
-  $("library").hidden = !top;
-  $("folders-grid").hidden = top;
-  $("crumbs").hidden = top;
-  $("client-status").hidden = true;
-  // Inside a client, the back button beside the search goes up one level.
-  $("nav-back").hidden = top;
-  if (top) { $("clients-title").textContent = "Clients"; renderClientActions(); renderLibrary(); return; }
-  // Where you are: the way back above the title (Clients › Garcia Family),
-  // and the folder you're in as the title.
-  const parts = folder.path.split("/");
-  const crumbName = (n, i) => i === 1 ? splitClientName(n).title : n === "@people" ? "People" : n === "@moments" ? "Moments"
-    : folder.virtual && i === parts.length && folder.pid ? personLabel(folder.people, folder.pid) : n;
-  const crumbs = $("crumbs");
-  crumbs.innerHTML = "";
-  ["Clients", ...parts].slice(0, -1).forEach((n, i) => {
-    const b = document.createElement("button");
-    b.textContent = crumbName(n, i);
-    b.onclick = () => goFolder(parts.slice(0, i).join("/"));
-    crumbs.appendChild(b);
-    const sep = document.createElement("span"); sep.className = "sep"; sep.textContent = "›"; crumbs.appendChild(sep);
-  });
-  const up = parts.slice(0, -1);
-  const back = $("nav-back");
-  back.title = `Back to ${up.length ? crumbName(up[up.length - 1], up.length) : "Clients"}`;
-  back.setAttribute("aria-label", back.title);
-  back.onclick = () => goFolder(up.join("/"));
-  const h = $("clients-title");
-  h.textContent = crumbName(parts[parts.length - 1], parts.length);
-  const cl = parts.length === 1 && homeData.clients.find(c => c.name === parts[0]);
-  if (cl) {
-    const tag = splitClientName(cl.name).tag;
-    if (tag) { const s = document.createElement("span"); s.className = "lib-tag"; s.textContent = tag; h.appendChild(s); }
-    renderClientStatus(cl);
-  }
-  renderCoverage(cl);
-  const subs = $("folder-subs");
-  subs.innerHTML = "";
-  const q = $("search").value.trim().toLowerCase();
-  for (const f of folder.folders) {
-    if (!folder.path && q && !f.name.toLowerCase().includes(q)) continue;
-    const b = document.createElement("button");
-    const icon = f.icon || (f.coverUrl ? PEOPLE_SVG : FOLDER_SVG);
-    if (f.todo) b.classList.add("todo");
-    b.innerHTML = `<div class="cover"></div><div class="info">${icon}<div><div class="t"></div><div class="s"></div></div></div>`;
-    b.querySelector(".cover").innerHTML = f.cover || f.coverUrl ? `<img alt="" loading="lazy">` : FOLDER_SVG;
-    if (f.cover || f.coverUrl) { b.querySelector("img").src = f.coverUrl || `/file-thumb/${encPath(f.cover)}`; b.classList.add("photo"); }
-    // A grid of photos in place of one: People's faces (one face blown up looked soft),
-    // Originals' contact sheet.
-    if (f.mosaic && f.mosaic.urls.length > 1) {
-      const { urls, cols } = f.mosaic, g = document.createElement("div"); g.className = "mosaic";
-      g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-      g.style.gridTemplateRows = `repeat(${Math.ceil(urls.length / cols)}, 1fr)`;
-      for (const u of urls) { const c = document.createElement("div"); c.innerHTML = `<img alt="" loading="lazy">`; c.firstChild.src = u; g.appendChild(c); }
-      b.querySelector(".cover").replaceChildren(g);
-    }
-    if (f.print) b.classList.add("print");
-    if (f.flag) { const fl = document.createElement("span"); fl.className = "flag"; fl.textContent = f.flag; b.querySelector(".cover").appendChild(fl); }
-    b.querySelector(".t").textContent = f.name;
-    // At the top level these are clients: show where each shoot stands.
-    const cl = !folder.path && homeData.clients.find(c => c.name === f.name);
-    b.querySelector(".s").textContent = f.sub ? f.sub : cl
-      ? (!cl.count ? "No photos yet" : !cl.prepared ? `${cl.count} photos · not prepared` : `${cl.count} photos · ${cl.best} Best Of · ${cl.exported} exported`)
-      : f.photos ? plural(f.photos, "photo") : "Empty";
-    b.dataset.path = f.path;
-    b.onclick = () => f.open ? f.open(b.querySelector(".cover img")) : goFolder(f.path, b);
-    subs.appendChild(b);
-  }
-  subs.classList.toggle("moments", folder.virtual === "moments");
-  renderClientActions();
-  renderPersonBar();
-  const bits = [];
-  if (cl) bits.push(...[cl.session && longDate(cl.session), plural(cl.count, "photo")].filter(Boolean));
-  else if (folder.virtual === "moments") {
-    if (folder.moments.ready) bits.push(plural(folder.folders.length, "moment"));
-    const open = folder.moments.ready ? unpicked(folder.moments) : 0;
-    if (open) bits.push(`${open} without a Best Of`);
-  }
-  else if (folder.virtual && !folder.pid) bits.push(plural(folder.folders.length, "person").replace("persons", "people"));
-  else if (folder.folders.length) bits.push(plural(folder.folders.length, "folder"));
-  if (folder.photos.length && !cl) bits.push(plural(folder.photos.length, "photo"));
-  $("folders-sub").textContent = bits.join(" · ");
-  renderFolderPhotos();
-}
-// Coverage (inside a client, once there are Best Of picks): who or what is
-// missing from Best Of. A person opens their page; nothing missing is one quiet line.
-async function renderCoverage(cl) {
-  const host = $("coverage"), path = folder.path;
-  host.hidden = true;
-  if (!cl || !cl.best) return;
-  let c;
-  try { c = await api(`/api/coverage?client=${encodeURIComponent(cl.name)}`); } catch { return; }
-  if (folder.path !== path || !c.ready) return;
-  host.innerHTML = "";
-  host.classList.toggle("ok", !c.issues.length);
-  if (!c.issues.length) {
-    host.textContent = `✓ Everyone is in Best Of${c.people ? ` (${plural(c.people, "person").replace("persons", "people")})` : ""}`;
-  } else {
-    const h = document.createElement("b"); h.textContent = "Before you deliver"; host.appendChild(h);
-    for (const i of c.issues) {
-      const row = document.createElement(i.pid ? "button" : "span");
-      row.className = "cov-item"; row.textContent = i.text;
-      if (i.pid) { row.title = "Show their photos"; row.onclick = () => goFolder(`${cl.name}/@people/${i.pid}`, row); }
-      host.appendChild(row);
-    }
-  }
-  host.hidden = false;
-}
-// Buttons beside the page title: New client at the top, Review/Prepare inside a client.
-function renderClientActions() {
-  const host = $("client-actions");
-  host.innerHTML = "";
-  const add = (label, cls, fn, title) => {
-    const b = document.createElement("button"); b.className = `btn ${cls}`; b.textContent = label; b.onclick = fn;
-    if (title) b.title = title;
-    host.appendChild(b);
-  };
-  const cl = folder.client && homeData.clients.find(c => c.name === folder.client);
-  if (!cl) { add("＋ New client", "primary", newClient); return; }
-  if (folder.photos.length) host.appendChild(gridZoom());
-  if (cl.count && !cl.prepared) add("✨ Prepare", "primary", () => prepareClient(cl.name));
-  else if (cl.new_photos) add(`✨ Prepare ${plural(cl.new_photos, "new photo")}`, "primary", () => prepareClient(cl.name), "Starting edits and Best Of picks for the photos added since the last Prepare; your picks stay");
-  if (cl.best) add(`Review Best Of (${cl.best})`, cl.prepared && !cl.new_photos ? "primary" : "", () => openClient(cl.name, true, "best"));
-  if (cl.prepared) add(cl.cleanup ? `🧹 Clean up (${cl.cleanup})` : "🧹 Clean up", "", () => cleanupClient(cl.name), "Near-duplicates, blurry frames and closed eyes to set aside, after a quick review");
-  if (cl.count) add(`Review all (${cl.count})`, "", () => openClient(cl.name, true, "all"));
-  if (cl.delivered) add("Not delivered", "", () => setMeta(cl.name, { delivered: false }), `Marked delivered ${shortDate(cl.delivered)}`);
-  else if (libState(cl) === "ready") add("✓ Mark delivered", "", () => setMeta(cl.name, { delivered: true }), "Only a record; delivery itself stays up to you");
-  if (uploadTarget()) add("Add photos…", "", () => $("upload-pick").click(), "Or drag photos onto this page");
-  if (!folder.virtual) add("Show in Finder", "", () => api("/api/folders/reveal", { path: folder.path }).catch(() => {}));
-}
-// Photo grid zoom (folders with photos): − / slider / +, sets how wide the tiles are.
-const GRID_ZOOM = { min: 120, max: 420, step: 30, start: 190 };
-function setGridZoom(px) {
-  px = Math.max(GRID_ZOOM.min, Math.min(GRID_ZOOM.max, Math.round(px)));
-  $("folder-photos").style.setProperty("--tile", `${px}px`);
-  store.set("gridZoom", px);
-  return px;
-}
-function gridZoom() {
-  const box = document.createElement("div"); box.className = "zoom grid-zoom";
-  box.innerHTML = `<button title="Smaller photos" aria-label="Smaller photos">−</button>
-    <input type="range" min="${GRID_ZOOM.min}" max="${GRID_ZOOM.max}" step="10" aria-label="Photo size">
-    <button title="Bigger photos" aria-label="Bigger photos">+</button>`;
-  const [out, inp, inn] = [box.children[0], box.children[1], box.children[2]];
-  inp.value = setGridZoom(Number(store.get("gridZoom", GRID_ZOOM.start)));
-  inp.oninput = () => setGridZoom(Number(inp.value));
-  out.onclick = () => { inp.value = setGridZoom(Number(inp.value) - GRID_ZOOM.step); };
-  inn.onclick = () => { inp.value = setGridZoom(Number(inp.value) + GRID_ZOOM.step); };
-  return box;
-}
-// Open a client and start Prepare (the page reloads when switching clients,
-// so it's started on the server first and the editor shows its progress).
-async function prepareClient(name) {
-  try {
-    await api("/api/clients/open", { name });
-    await api("/api/prepare", {});
-  } catch { toast("Couldn't start Prepare"); return; }
-  store.set("page", "review"); store.set("filter", "all"); store.set("photo", ""); location.hash = ""; location.reload();
-}
-function renderPersonBar() {
-  const bar = $("person-bar");
-  bar.hidden = !(folder.virtual && folder.pid);
-  if (bar.hidden) return;
-  const q = folder.people.people.find(x => x.id === folder.pid) || { name: "", role: "" };
-  const slot = $("pb-face"), had = slot.firstChild;
-  if (had && had.dataset.pid === `${folder.client}/${folder.pid}`) morphFace(had, q.role);
-  else slot.replaceChildren(faceEl(faceUrl(folder.client, folder.pid, 160), q.role, `${folder.client}/${folder.pid}`));
-  $("pb-name").value = q.name;
-  $("pb-name").placeholder = `Person ${folder.pid.slice(1)}`;
-  $("pb-role").replaceChildren(rolePicker(q.role, v => { if ($("pb-face").firstChild) morphFace($("pb-face").firstChild, v); savePersonHere({ role: v }); }));
-  $("pb-sub").textContent = "Names and roles fill in group suggestions.";
-}
-async function savePersonHere(change) {
-  try {
-    const data = await api("/api/people", { client: folder.client, id: folder.pid, ...change });
-    folder = peopleFolder(folder.path, folder.client, folder.pid, data);
-    renderFolder();
-    if (folder.client === homeData.current) { people = data; renderPeopleList(); renderWho(); }
-  } catch { toast("Couldn't save that name"); }
-}
-$("pb-name").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); e.stopPropagation(); });
-$("pb-name").onchange = () => savePersonHere({ name: $("pb-name").value });
-// ---------------------------------------------------------------- adding photos
-// Drop photos (or a camera card folder) on a client or its Originals folder:
-// they're copied in one at a time; names already there are skipped.
-function uploadTarget() {
-  if (!folder.client || folder.virtual) return null;
-  const parts = folder.path.split("/");
-  if (parts.length === 1) return `${parts[0]}/Originals`;
-  return parts[1] === "Originals" ? folder.path : null;
-}
-const isPhoto = f => /\.jpe?g$/i.test(f.name) && !f.name.startsWith(".");
-async function filesFromDrop(dt) {
-  const out = [];
-  const walk = async entry => {
-    if (!entry || entry.name.startsWith(".")) return;
-    if (entry.isFile) out.push(await new Promise((res, rej) => entry.file(res, rej)));
-    else if (entry.isDirectory) {
-      const reader = entry.createReader();
-      for (;;) {   // readEntries hands back the folder in batches
-        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
-        if (!batch.length) break;
-        for (const e of batch) await walk(e);
-      }
-    }
-  };
-  const entries = [...dt.items].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
-  if (entries.length) for (const e of entries) await walk(e);
-  else out.push(...dt.files);
-  return out;
-}
-let uploading = false;
-async function addPhotos(files) {
-  const target = uploadTarget();
-  if (!target) { toast("Open a client (or its Originals folder) to add photos"); return; }
-  if (uploading) { toast("Still copying the last photos"); return; }
-  const photos = files.filter(isPhoto), others = files.length - photos.length;
-  if (!photos.length) { toast(others ? "Only JPEG photos can be added" : "No photos found"); return; }
-  uploading = true;
-  const bar = $("upload-bar"), text = $("upload-text"), fill = $("upload-fill");
-  bar.hidden = false;
-  let added = 0, skipped = 0, failed = 0;
-  for (let i = 0; i < photos.length; i++) {
-    text.textContent = `Copying ${i + 1} of ${photos.length}: ${photos[i].name}`;
-    fill.style.width = `${(i / photos.length) * 100}%`;
-    try {
-      const r = await fetch(`/api/upload?path=${encodeURIComponent(target)}&name=${encodeURIComponent(photos[i].name)}`, { method: "POST", body: photos[i] });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) failed++; else if (j.skipped) skipped++; else added++;
-    } catch { failed++; }
-  }
-  fill.style.width = "100%";
-  uploading = false;
-  bar.hidden = true;
-  const client = target.split("/")[0];
-  await openFolder(target);
-  try { homeData = await api("/api/clients"); } catch {}
-  const bits = [`Added ${plural(added, "photo")} to ${client}.`];
-  if (skipped) bits.push(`${plural(skipped, "photo")} ${skipped === 1 ? "was" : "were"} already there.`);
-  if (others) bits.push(`${plural(others, "file")} that ${others === 1 ? "isn't a JPEG was" : "aren't JPEGs were"} left out.`);
-  if (failed) bits.push(`${plural(failed, "photo")} couldn't be copied.`);
-  const cl = homeData.clients?.find(c => c.name === client);
-  if (added && cl) {
-    const go = await askYesNo("Photos added", bits.join("\n") + `\n\n${cl.prepared ? "Prepare again to add starting edits for the new photos?" : "Prepare the shoot now? It sorts scenes, adds starting edits and suggests Best Of picks."}`, "Prepare now");
-    if (go) prepareClient(client);
-  } else tell(added ? "Photos added" : "Nothing added", bits.join("\n"));
-}
-(() => {
-  const card = $("drop-card");
-  let depth = 0;
-  const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
-  const page = $("page-clients");
-  page.addEventListener("dragenter", e => {
-    if (!hasFiles(e)) return;
-    e.preventDefault(); depth++;
-    $("drop-where").textContent = uploadTarget() ? `into ${uploadTarget().split("/").slice(0, 2).join(" › ")}` : "Open a client first";
-    card.classList.add("dropping");
-  });
-  page.addEventListener("dragover", e => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = uploadTarget() ? "copy" : "none"; } });
-  page.addEventListener("dragleave", e => { if (hasFiles(e) && --depth <= 0) { depth = 0; card.classList.remove("dropping"); } });
-  page.addEventListener("drop", async e => {
-    if (!hasFiles(e)) return;
-    e.preventDefault(); depth = 0; card.classList.remove("dropping");
-    addPhotos(await filesFromDrop(e.dataTransfer));
-  });
-  // A photo dropped anywhere else would make the browser leave Photo Studio to show it.
-  window.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
-  window.addEventListener("drop", e => { if (hasFiles(e) && !page.contains(e.target)) e.preventDefault(); });
-  $("upload-pick").onchange = e => { const f = [...e.target.files]; e.target.value = ""; addPhotos(f); };
-})();
-
-function shownPhotos() {
-  const q = $("search").value.trim().toLowerCase();
-  return q ? folder.photos.filter(p => p.name.toLowerCase().includes(q)) : folder.photos;
-}
-function renderFolderPhotos() {
-  const host = $("folder-photos");
-  host.innerHTML = "";
-  const shown = shownPhotos();
-  if (!shown.length) {
-    if (folder.virtual === "moments" && !folder.moments.ready) host.innerHTML = `<div class="folder-empty">No photos in this client yet.</div>`;
-    else if (folder.virtual === "people" && !folder.people.ready) host.innerHTML = `<div class="folder-empty">Run ✨ Prepare again (Export › Shoot in the editor) to find who's in each photo.</div>`;
-    else if (!folder.photos.length && uploadTarget() && !folder.folders.some(f => f.photos)) {   // an empty client or Originals
-      host.innerHTML = `<div class="drop-empty"><b>Drag photos here</b>JPEG photos or a whole folder from your camera card. They're copied into Originals; your files stay where they are.<br><button class="btn primary">Choose photos…</button></div>`;
-      host.querySelector("button").onclick = () => $("upload-pick").click();
-    }
-    else if (!folder.folders.length) host.innerHTML = `<div class="folder-empty">${folder.photos.length ? "No photos match your search." : "This folder is empty."}</div>`;
-    return;
-  }
-  shown.forEach((p, i) => {
-    const b = document.createElement("button");
-    b.innerHTML = `<img alt="" loading="${i < 24 ? "eager" : "lazy"}"><span></span>`;   // the first ones in at once (they're what the contact sheet unfolds into)
-    b.querySelector("img").src = `/file-thumb/${encPath(p.path)}`;
-    b.querySelector("span").textContent = p.name;
-    b.title = p.name;
-    b.onclick = () => p.key ? editPhoto(p, undefined, b.querySelector("img")) : showLightbox(i, b.querySelector("img"));
-    host.appendChild(b);
-  });
-}
-let lbIndex = -1;
 function showLightbox(i, from) {
   const shown = shownPhotos();
   if (i < 0 || i >= shown.length) return;
@@ -1778,7 +1190,7 @@ function showLightbox(i, from) {
 function closeLightbox(shrink) {
   if ($("lightbox").hidden) return;
   lbGesture.stop();
-  const thumb = shrink && $("folder-photos").children[lbIndex]?.querySelector("img");
+  const thumb = shrink && lb.thumbAt(lbIndex);
   const hide = () => { $("lightbox").hidden = true; lbIndex = -1; lbGesture.reset(); };
   if (thumb) hero($("lb-img"), hide, () => thumb); else hide();
 }
@@ -1857,18 +1269,18 @@ const lbGesture = (() => {
   return { step, reset, stop: () => { stopAnim(); drag = null; } };
 })();
 $("lb-reveal").onclick = () => { const p = shownPhotos()[lbIndex]; if (p) api("/api/folders/reveal", { path: p.path }).catch(() => {}); };
-$("lb-edit").onclick = () => { const p = shownPhotos()[lbIndex]; if (p && p.key) editPhoto(p); };
+$("lb-edit").onclick = () => { const p = shownPhotos()[lbIndex]; if (p && p.key) editPhoto(lb.client, p); };
 // tab: the panel tab to open on (the Moments page opens Review, with the moment's frames).
 // From a tile (from: its <img>), the photo grows out of the tile into the
 // editor. The photo is put on the canvas inside the transition, so it lands on
 // the real thing; the edits follow as soon as they're worked out (as on any
 // photo change). If the preview isn't ready at once (the server makes it the
 // first time), the tile's own picture stands in until it is.
-async function editPhoto(p, tab, from) {
+async function editPhoto(client, p, tab, from) {
   store.set("photo", p.key); store.set("filter", "all");
   if (tab) store.set("tab", tab);
-  if (folder.client !== homeData.current) {
-    try { await api("/api/clients/open", { name: folder.client }); } catch { toast("Couldn't open that client"); return; }
+  if (client !== homeData.current) {
+    try { await api("/api/clients/open", { name: client }); } catch { toast("Couldn't open that client"); return; }
     store.set("page", "review"); location.hash = ""; location.reload(); return;
   }
   closeLightbox();
@@ -1885,16 +1297,6 @@ async function editPhoto(p, tab, from) {
     }
   };
   return hero(from, show, () => $("canvas"));
-}
-// The tile a photo is shown by on the Clients page: its moment's, or its own.
-function photoTile(name) {
-  if (!name) return null;
-  if (folder.virtual === "moments") {
-    const i = folder.moments?.moments?.findIndex(m => (m.keys || []).includes(name)) ?? -1;
-    return i < 0 ? null : document.querySelector(`#folder-subs [data-path="${CSS.escape(`${folder.client}/@moments/${i + 1}`)}"] img`);
-  }
-  const i = shownPhotos().findIndex(q => q.key === name);
-  return i < 0 ? null : $("folder-photos").children[i]?.querySelector("img");
 }
 document.addEventListener("keydown", e => {
   if ($("lightbox").hidden) return;
@@ -2385,11 +1787,7 @@ async function refreshClients() {
   try {
     const c = await api("/api/clients");
     setClients(c);
-    if (currentPage === "clients" && folder && !folder.virtual) {
-      const keepScroll = document.querySelector(".sheet")?.scrollTop;
-      await openFolder(folder.path);
-      if (keepScroll != null) document.querySelector(".sheet").scrollTop = keepScroll;
-    }
+    dispatchEvent(new CustomEvent("ps:clients", { detail: { clients: c } }));   // the Clients page redraws
   } catch {}
 }
 // New photos, Best Of, groups and flags, without reopening the photo you're on.
@@ -2745,109 +2143,6 @@ $("rv-keep").onclick = async () => {
     const f = filters().find(x => x.id === $("filter").value);
     if (f && !f.test(p)) applyFilter(p.n); else loadReview();
   } catch { toast("Couldn't save that"); }
-};
-
-// ---------------------------------------------------------------- your taste
-// What Photo Studio has learned from your choices (taste.py), shown plainly,
-// with a switch and a way to forget it.
-function renderTaste(t) {
-  $("taste-on").checked = !!t.on;
-  $("taste-sub").textContent = t.when ? `Updated ${t.when}${t.decisions ? ` · ${plural(t.decisions, "decision")} recorded since it started` : ""}` : "Nothing learned yet";
-  const host = $("taste-lines"); host.innerHTML = "";
-  for (const l of t.lines || []) {
-    const r = document.createElement("div"); r.className = `taste-row${l.used && t.on ? " used" : ""}`;
-    r.innerHTML = `<span class="dot"></span><div><div class="t"></div><div class="s"></div></div><span class="tag"></span>`;
-    r.querySelector(".t").textContent = l.what; r.querySelector(".s").textContent = l.text;
-    r.querySelector(".tag").textContent = l.used ? (t.on ? "IN USE" : "OFF") : "LEARNING";
-    host.appendChild(r);
-  }
-}
-async function loadTaste() { try { renderTaste(await api("/api/taste")); } catch {} }
-$("taste-on").onchange = async e => {
-  try { renderTaste(await api("/api/taste", { on: e.target.checked })); toast(e.target.checked ? "New shoots will use what's learned" : "New shoots won't use what's learned"); }
-  catch { toast("Couldn't change that"); }
-};
-$("taste-learn").onclick = async () => {
-  $("taste-learn").disabled = true;
-  try { renderTaste(await api("/api/taste/learn", {})); toast("Updated from all your clients"); } catch { toast("Couldn't learn right now"); }
-  $("taste-learn").disabled = false;
-};
-$("taste-forget").onclick = async () => {
-  if (!(await askYesNo("Forget what's learned?", "Photo Studio goes back to its built-in settings. Your photos, picks and edits aren't touched, and it can learn again from them with Learn now.", "Forget", true))) return;
-  try { renderTaste(await api("/api/taste/forget", {})); toast("Forgotten"); } catch { toast("Couldn't do that"); }
-};
-
-// ---------------------------------------------------------------- Settings page
-// App-wide choices (server.py settings_status). Appearance is wired up with the
-// header's theme button; Your taste is above.
-let setData = null, setFineTimer = 0;
-async function loadSettings() {
-  try { showSettings(await api("/api/settings")); } catch { toast("Couldn't load settings"); }
-}
-function showSettings(d) {
-  setData = d;
-  const bk = d.backups;
-  $("set-backup-sub").textContent = `Each client's edits, picks and groups are copied once a day; the last ${bk.kept} days are kept.`;
-  $("set-backup-folder").textContent = bk.folder + (bk.custom ? "" : " (default)");
-  $("set-backup-reset").hidden = !bk.custom;
-  $("set-backup-last").textContent = bk.last ? `Last backup ${bk.last === isoDay(new Date()) ? "today" : bk.last}` : "No backups yet";
-  $("set-clients").textContent = d.clients;
-  const web = $("set-web"), size = String(d.delivery.web_size);
-  if (![...web.options].some(o => o.value === size)) web.add(new Option(size, size));
-  web.value = size;
-  $("set-zip").checked = !!d.delivery.zip;
-  const th = $("set-touch");
-  if (!th.children.length) for (const [k, label] of TOUCH) {
-    const row = document.createElement("div"); row.className = "row"; row.dataset.k = k;
-    row.innerHTML = `<label></label><output></output><input type="range" min="0" max="100" step="1" aria-label="${label}">`;
-    row.querySelector("label").textContent = label;
-    const input = row.querySelector("input");
-    input.addEventListener("input", () => { row.querySelector("output").textContent = input.value; saveSetDelivery({ touch: touchValues() }); });
-    th.appendChild(row);
-  }
-  for (const row of th.children) if (!row.contains(document.activeElement)) {
-    row.querySelector("input").value = d.delivery.touch[row.dataset.k];
-    row.querySelector("output").textContent = d.delivery.touch[row.dataset.k];
-  }
-  const f = d.fine, busy = f.state === "downloading" || f.state === "installing";
-  $("set-fine").textContent = f.installed ? "Installed. Lens blur draws hair and edges more finely."
-    : busy ? `${f.message} ${Math.round(f.progress * 100)}%`
-    : !f.can_install ? "Available in the Photo Studio app."
-    : f.state === "error" ? `${f.message}.` : `Finer edges around hair for Lens blur, about ${f.download_mb} MB.`;
-  $("set-fine-get").hidden = f.installed || busy || !f.can_install;
-  $("set-fine-get").textContent = f.state === "error" ? "Try again" : "Download";
-  clearTimeout(setFineTimer);
-  if (busy && currentPage === "settings") setFineTimer = setTimeout(loadSettings, 1000);
-}
-function touchValues() {
-  return Object.fromEntries([...$("set-touch").children].map(r => [r.dataset.k, +r.querySelector("input").value]));
-}
-let setSaveTimer = 0;
-function saveSetDelivery(change) {
-  clearTimeout(setSaveTimer);
-  setSaveTimer = setTimeout(() => api("/api/settings/delivery", change).then(showSettings).catch(() => toast("Couldn't save that")), 400);
-}
-$("set-web").onchange = e => saveSetDelivery({ web_size: +e.target.value });
-$("set-zip").onchange = e => saveSetDelivery({ zip: e.target.checked });
-$("set-touch-reset").onclick = () => saveSetDelivery({ touch: setData.touch_defaults });
-menuSelect($("set-web"));
-async function setBackups(action, done) {
-  try { showSettings(await api("/api/settings/backups", { action })); if (done) toast(done); }
-  catch { toast("Couldn't do that"); }
-}
-$("set-backup-choose").onclick = () => setBackups("choose");
-$("set-backup-reset").onclick = () => setBackups("reset", "Backups go to the default folder");
-$("set-backup-now").onclick = async () => {
-  $("set-backup-now").disabled = true;
-  await setBackups("now", "Backed up");
-  $("set-backup-now").disabled = false;
-};
-$("set-backup-reveal").onclick = () => api("/api/settings/reveal", { what: "backups" }).catch(() => toast("Couldn't open that folder"));
-$("set-clients-reveal").onclick = () => api("/api/settings/reveal", { what: "clients" }).catch(() => toast("Couldn't open that folder"));
-$("set-fine-get").onclick = async () => {
-  try { await api("/api/extras/install", {}); } catch { return toast("Couldn't start the download"); }
-  fine = null;   // the editor's note asks again
-  loadSettings();
 };
 
 // ---------------------------------------------------------------- delivery (Export tab)

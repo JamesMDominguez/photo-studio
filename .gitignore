@@ -1,5 +1,5 @@
 # Client photos, edits and caches never go in git.
-Clients/
+/Clients/
 # Built tools and downloaded AI models (rebuilt or re-downloaded, large).
 app/bin/
 app/models/
@@ -23,3 +23,10 @@ desktop/build/
 # Downloads and builds for the shareable app (desktop/package.sh)
 desktop/vendor/
 desktop/dist/
+
+# React pages: dependencies and the built bundle (npm run build)
+node_modules/
+app/web/dist/
+
+# Local preview configs (machine-specific paths)
+.claude/launch.json

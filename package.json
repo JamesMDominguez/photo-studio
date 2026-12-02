@@ -1,0 +1,19 @@
+{
+  "name": "photo-studio",
+  "private": true,
+  "type": "module",
+  "description": "Photo Studio's pages in React. The Python server and the Mac app are unchanged; `npm run build` writes app/web/dist, which editor.html loads beside app.js.",
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ezinputs/ui": "https://github.com/JamesMDominguez/eztheme/releases/download/ui-v0.2.0/ezinputs-ui-0.2.0.tgz",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0"
+  }
+}
