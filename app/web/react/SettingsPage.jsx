@@ -1,13 +1,13 @@
 // The Settings page: app-wide choices (server.py settings_status) and what
 // Photo Studio has learned (taste.py). The first page in React; the layout
 // classes (card, set-row, tabs, taste-row) are editor.css's; buttons, the
-// select and the page's badge are the @ezinputs/ui kit's. On/off stays
-// editor.css's .switch, the same switch the Export tab uses: the kit's Switch
-// has no M3 look yet and is smaller.
+// select, the switches and the page's badge are the @ezinputs/ui kit's.
+// (editor.css's .switch, which app.js still uses, is drawn to match.)
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@ezinputs/ui/Button';
 import { Select } from '@ezinputs/ui/Select';
 import { MenuItem } from '@ezinputs/ui/Menu';
+import { Switch } from '@ezinputs/ui/Switch';
 import { PageBadge } from './PageBadge.jsx';
 import { api, askYesNo, fineChanged, isoDay, plural, setTheme, toast, usePageShown, useTheme } from './bridge.js';
 
@@ -71,7 +71,7 @@ function Delivery({ data, save }) {
             </Row>
             <label className="set-row">
                 <div><div className="t">Also make a zip</div><div className="s">One file of each set, next to the folder.</div></div>
-                <input type="checkbox" className="switch" checked={!!delivery.zip} onChange={(e) => save({ zip: e.target.checked })} />
+                <Switch checked={!!delivery.zip} onChange={(e, on) => save({ zip: on })} />
             </label>
             <Row className="set-row set-touch" title="Signature finishing touches" sub="How strong each touch starts out.">
                 <div>
@@ -165,10 +165,9 @@ function Taste({ shown }) {
                 <span className="spacer" />
                 <label className="mini-switch">
                     Use it for new shoots{' '}
-                    <input
-                        type="checkbox" className="switch" checked={!!t.on}
-                        onChange={async (e) => {
-                            const on = e.target.checked;
+                    <Switch
+                        checked={!!t.on}
+                        onChange={async (e, on) => {
                             try {
                                 setT(await api('/api/taste', { on }));
                                 toast(on ? "New shoots will use what's learned" : "New shoots won't use what's learned");

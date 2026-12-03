@@ -57,3 +57,18 @@
 .ez-button.ez-button-contained { padding: 9px 17px; background: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .ez-button.ez-button-contained:hover { background: color-mix(in srgb, var(--accent) 92%, var(--accent-ink)); box-shadow: none; }
 .ez-button.ez-button-contained:disabled { background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+
+/* The kit's filter chips (Clients) in editor.css's .chip look, which Clean up
+   still draws: the system font at 600, small corners, the outline-variant
+   edge and the muted ink; selected, the accent's soft tone with its text ink. */
+.chips .ez-chip {
+  height: 32px;
+  font: 600 var(--md-sys-typescale-body-small)/1 -apple-system, BlinkMacSystemFont, sans-serif;
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--muted);
+}
+.chips .ez-chip .ez-chip-label { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; }
+.chips .ez-chip-selected { background-color: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+.chips .ez-chip-selected .ez-chip-icon { font-size: 18px; margin: 0 -6px 0 8px; }
+.chips .ez-chip .chip-count { font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }

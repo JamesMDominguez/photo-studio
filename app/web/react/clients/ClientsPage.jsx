@@ -5,6 +5,7 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@ezinputs/ui/Button';
+import { Chip } from '@ezinputs/ui/Chip';
 import { shapeForKey } from '@ezinputs/ui/ShapeBadge';
 import { PageBadge } from '../PageBadge.jsx';
 import {
@@ -448,9 +449,10 @@ function Library({ clients, q, filter, setFilter, open, step, undeliver, newClie
         <div className="library">
             <div className="chips lib-filters" role="group" aria-label="Show">
                 {LIB_FILTERS.map(([id, label]) => (
-                    <button key={id} type="button" className="chip" aria-pressed={id === f} onClick={() => setFilter(id)}>
-                        <span>{label}</span><b>{count[id] || 0}</b>
-                    </button>
+                    <Chip
+                        key={id} variant="outlined" selected={id === f} onClick={() => setFilter(id)}
+                        label={<>{label}<b className="chip-count">{count[id] || 0}</b></>}
+                    />
                 ))}
             </div>
             <div className="lib-grid">
