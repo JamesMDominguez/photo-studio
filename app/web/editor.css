@@ -480,10 +480,22 @@ body.editing .sheet { padding: 0; overflow: hidden; }
 .lightbox .btn:not(.primary) { color: #f3ede5; border-color: rgba(255,255,255,.28); }
 .lightbox .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); border: 0; background: rgba(255,255,255,.12); color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: var(--md-sys-typescale-title-large); }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--row); border-radius: var(--md-sys-shape-corner-medium); padding: 10px 12px; font-weight: 600; font-size: var(--md-sys-typescale-body-medium); }
-input.switch { appearance: none; width: 46px; height: 26px; border-radius: var(--md-sys-shape-corner-full); background: var(--track); position: relative; cursor: pointer; transition: background var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); flex: 0 0 auto; margin: 0; }
-input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
-input.switch:checked { background: var(--accent); }
-input.switch:checked::after { left: 23px; }
+/* On/off for app.js (the Export tab, masks). Drawn as the kit's Switch in the M3 look
+   (react/ pages use that one): a 52×32 track with a 2px outline, a 16px thumb that grows
+   to 24px and turns white with a check when on. */
+input.switch { appearance: none; width: 52px; height: 32px; box-sizing: border-box; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--ink) 50%, transparent);
+  background: color-mix(in srgb, var(--ink) 8%, transparent); position: relative; cursor: pointer; flex: 0 0 auto; margin: 0;
+  transition: background-color 160ms ease, border-color 160ms ease; }
+input.switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 50%, transparent);
+  transition: top 160ms cubic-bezier(.4, 0, .2, 1), left 160ms cubic-bezier(.4, 0, .2, 1), width 160ms ease, height 160ms ease, background-color 160ms ease; }
+input.switch::before { content: ""; position: absolute; z-index: 1; top: 6px; left: 26px; width: 16px; height: 16px; background: var(--accent); opacity: 0;
+  -webkit-mask: var(--md-check) center / contain no-repeat; mask: var(--md-check) center / contain no-repeat; transition: opacity 120ms ease; }
+input.switch:checked { background: var(--accent); border-color: var(--accent); }
+input.switch:checked::after { top: 2px; left: 22px; width: 24px; height: 24px; background: #fff; }
+input.switch:checked::before { opacity: 1; }
+input.switch:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent); border-color: transparent; cursor: default; }
+input.switch:disabled::after { background: color-mix(in srgb, var(--ink) 38%, transparent); }
+@media (prefers-reduced-motion: reduce) { input.switch, input.switch::after, input.switch::before { transition: none; } }
 input.switch:disabled { opacity: .4; }
 
 /* Focus (full screen): the photo takes the whole sheet; F or the button exits. */
