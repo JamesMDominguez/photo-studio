@@ -50,8 +50,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .sheet { background: var(--sheet); border-radius: var(--md-sys-shape-corner-extra-large); margin: 0 18px 18px 0; min-width: 0; min-height: 0; overflow: auto; padding: 34px 40px 40px; }
 .page[hidden] { display: none !important; }
 .page-head { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
-.tile { width: 50px; height: 50px; border-radius: var(--md-sys-shape-corner-medium); border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); display: grid; place-items: center; }
 .page-head h1 { font: italic 600 var(--md-sys-typescale-display-medium)/1 var(--serif); margin: 0; letter-spacing: -.01em; }
+/* The page's badge (react/PageBadge.jsx): its icon in the accent's text tone. */
+.page-badge { color: var(--accent-text); flex: none; }
+.page-badge svg.i { width: 24px; height: 24px; }
 .page-head .sub { color: var(--muted); font-size: var(--md-sys-typescale-body-large); }
 
 .card { background: var(--card); border-radius: var(--md-sys-shape-corner-large-increased); padding: 22px 24px; }

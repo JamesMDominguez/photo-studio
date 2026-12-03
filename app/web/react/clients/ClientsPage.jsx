@@ -5,6 +5,8 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@ezinputs/ui/Button';
+import { shapeForKey } from '@ezinputs/ui/ShapeBadge';
+import { PageBadge } from '../PageBadge.jsx';
 import {
     api, askYesNo, cleanupClient, clientsChanged, editPhoto, encPath, faceEl, hero, heroes, isoDay, modal, morphFace,
     openLightbox, peopleSaved, plural, registerPage, rolePicker, setBack, store, tell, toast, usePageShown, useSearch,
@@ -350,7 +352,8 @@ export function ClientsPage({ root }) {
     return (
         <>
             <div className="page-head">
-                <span className="tile"><FolderIcon /></span>
+                {/* Inside a client the badge takes that client's own shape. */}
+                <PageBadge shape={cl ? shapeForKey(cl.name) : 'cookie'}><FolderIcon /></PageBadge>
                 <div className="head-text">
                     <nav className="crumbs" aria-label="Where you are" hidden={top}>
                         {['Clients', ...parts].slice(0, -1).map((n, i) => (
@@ -505,8 +508,8 @@ function LibCard({ cl, open, step, undeliver }) {
                     {!cl.cover && (
                         <div className="lib-actions">
                             {cl.delivered
-                                ? <button type="button" className="btn" onClick={() => undeliver(cl)}>Not delivered</button>
-                                : <button type="button" className="btn tonal" onClick={run}>{label}</button>}
+                                ? <Button variant="outlined" onClick={() => undeliver(cl)}>Not delivered</Button>
+                                : <Button variant="tonal" onClick={run}>{label}</Button>}
                         </div>
                     )}
                 </div>
@@ -610,7 +613,7 @@ const PhotoGrid = forwardRef(function PhotoGrid({ folder, photos, zoom, canAdd, 
             empty = (
                 <div className="drop-empty">
                     <b>Drag photos here</b>JPEG photos or a whole folder from your camera card. They're copied into Originals; your files stay where they are.<br />
-                    <button type="button" className="btn primary" onClick={pick}>Choose photos…</button>
+                    <Button variant="contained" onClick={pick}>Choose photos…</Button>
                 </div>
             );
         } else if (!folder.folders.length) empty = <div className="folder-empty">{folder.photos.length ? 'No photos match your search.' : 'This folder is empty.'}</div>;

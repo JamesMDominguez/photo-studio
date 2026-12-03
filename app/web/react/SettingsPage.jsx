@@ -1,12 +1,14 @@
 // The Settings page: app-wide choices (server.py settings_status) and what
 // Photo Studio has learned (taste.py). The first page in React; the layout
-// classes (card, set-row, tabs, taste-row) are editor.css's; buttons and the
-// select are the @ezinputs/ui kit's. On/off stays editor.css's .switch, the
-// same switch the Export tab uses, until that tab moves too.
+// classes (card, set-row, tabs, taste-row) are editor.css's; buttons, the
+// select and the page's badge are the @ezinputs/ui kit's. On/off stays
+// editor.css's .switch, the same switch the Export tab uses: the kit's Switch
+// has no M3 look yet and is smaller.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@ezinputs/ui/Button';
 import { Select } from '@ezinputs/ui/Select';
 import { MenuItem } from '@ezinputs/ui/Menu';
+import { PageBadge } from './PageBadge.jsx';
 import { api, askYesNo, fineChanged, isoDay, plural, setTheme, toast, usePageShown, useTheme } from './bridge.js';
 
 const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match Mac']];
@@ -246,7 +248,7 @@ export function SettingsPage() {
     return (
         <>
             <div className="page-head">
-                <span className="tile"><svg className="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d={GEAR} /></svg></span>
+                <PageBadge shape="cookie"><svg className="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d={GEAR} /></svg></PageBadge>
                 <h1>Settings</h1>
             </div>
             <div className="settings">
