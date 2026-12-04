@@ -18,15 +18,15 @@
 <link rel="icon" href="/web/logo.svg" type="image/svg+xml">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <img class="logo" src="/web/logo.svg" alt="">
+<header class="topbar ez-app-bar">
+  <div class="brand ez-app-bar-brand">
+    <img class="ez-app-bar-logo" src="/web/logo.svg" alt="">
     Photo Studio
   </div>
   <button class="nav-back" id="nav-back" hidden><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-  <label class="search">
+  <label class="search ez-app-bar-search">
     <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="search" type="search" placeholder="Search photos, groups or clients…" aria-label="Search">
+    <input id="search" class="ez-app-bar-input" type="search" placeholder="Search photos, groups or clients…" aria-label="Search">
     <kbd>⌘K</kbd>
   </label>
   <div class="editbar">
@@ -52,8 +52,10 @@
       <button class="icon-btn" id="revert" title="Reset this photo's adjustments" aria-label="Reset adjustments"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
     </div>
   </div>
-  <button class="icon-btn" id="theme-btn"></button>
-  <button class="icon-btn" id="refresh" title="Refresh" aria-label="Refresh"></button>
+  <div class="ez-app-bar-actions">
+    <button class="ez-app-bar-action" id="theme-btn"></button>
+    <button class="ez-app-bar-action" id="refresh" title="Refresh" aria-label="Refresh"></button>
+  </div>
 </header>
 
 <div class="rail-host" id="rail"></div>

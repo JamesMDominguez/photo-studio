@@ -8,20 +8,18 @@ html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg); color: var(--ink);
   font: var(--md-sys-typescale-body-medium)/1.45 var(--sans);
-  display: grid; grid-template-rows: 72px 1fr; grid-template-columns: 104px 1fr;
+  display: grid; grid-template-rows: var(--ez-bar-height, 64px) 1fr; grid-template-columns: 104px 1fr;
   height: 100vh; overflow: hidden;
 }
-button, select, input { font: inherit; color: inherit; }
+button:not([class*="ez-"]), select, input:not([class*="ez-"]) { font: inherit; color: inherit; }   /* kit parts set their own */
 button { cursor: pointer; }
 .spacer { flex: 1; }
 svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Top bar */
-.topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 28px; }
-.brand { display: flex; align-items: center; gap: 12px; font-size: var(--md-sys-typescale-headline-small); letter-spacing: -.01em; white-space: nowrap; }
-.brand .logo { width: 34px; height: 34px; display: block; }   /* web/logo.svg: the tile is part of the drawing */
-.search { flex: 1; display: flex; align-items: center; gap: 10px; background: var(--sheet); border-radius: var(--md-sys-shape-corner-full); padding: 0 18px; height: 48px; color: var(--muted); }
-.search input { flex: 1; border: 0; background: transparent; outline: none; color: var(--ink); font-size: var(--md-sys-typescale-body-large); }
+/* The bar, the brand, the search pill and the actions are the kit's
+   (@ezinputs/ui/appBar.css, ezInputs' bar); editor.html wears its classes. */
+.topbar { grid-column: 1 / -1; }
 .search kbd { font: var(--md-sys-typescale-label-medium) ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border-radius: var(--md-sys-shape-corner-small); padding: 3px 8px; color: var(--muted); }
 .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; color: var(--ink); }
 
@@ -588,7 +586,7 @@ body.editing .nav-back { display: none; }
 :where(button, .btn, select, [role="button"]):not(:disabled):focus-visible { --md-state: var(--md-sys-state-focus-state-layer-opacity); }
 :where(button, .btn, select, [role="button"]):not(:disabled):active { --md-state: var(--md-sys-state-pressed-state-layer-opacity); transition: --md-state 0s, border-radius var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial); }
 /* The kit's rail draws its own states (a pill behind the icon; none on the open tab). */
-.ez-nav-rail-item { background-image: none !important; }
+.ez-nav-rail-item, .ez-app-bar-action { background-image: none !important; }
 /* Filled amber and red buttons darken instead of lightening (M3 lightens), so
    white text keeps 4.5:1 while hovered and pressed too. Dark theme: dark text,
    so the usual lightening already helps. */

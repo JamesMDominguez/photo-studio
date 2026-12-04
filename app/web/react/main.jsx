@@ -8,6 +8,7 @@ import '@fontsource-variable/newsreader';   // Inter for text, Newsreader for he
 import '@fontsource-variable/newsreader/wght-italic.css';
 import '@ezinputs/ui/styles';
 import '@ezinputs/ui/themes/ezinputs.css';   // ezInputs' look: colours, surfaces, fonts
+import '@ezinputs/ui/appBar.css';   // the top bar: ezInputs' (editor.html wears its classes)
 import { SettingsPage } from './SettingsPage.jsx';
 import { ClientsPage } from './clients/ClientsPage.jsx';
 import { AppRail } from './AppRail.jsx';
