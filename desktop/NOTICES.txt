@@ -40,7 +40,7 @@ shapemorph 0.1.0 (MIT), by James Dominguez: the editor's shapes, morphs and spri
   https://github.com/JamesMDominguez/shapemorph
 eztheme 0.1.0 (MIT), by James Dominguez: the editor's type sizes, corners and motion (the Studio theme)
   https://github.com/JamesMDominguez/eztheme
-@ezinputs/ui 0.7.0 (MIT, part of eztheme), by James Dominguez: the rail, the Clients and Settings
+@ezinputs/ui 0.7.1 (MIT, part of eztheme), by James Dominguez: the rail, the Clients and Settings
   pages' controls, the icons and the colours (its ezInputs theme)
   https://github.com/JamesMDominguez/eztheme
 React 19.2 and React DOM 19.2 (MIT), by Meta Platforms, Inc. and affiliates
