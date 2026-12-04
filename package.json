@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Photo Studio's pages in React. The Python server and the Mac app are unchanged; `npm run build` writes app/web/dist, which editor.html loads beside app.js.",
+  "license": "MIT",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build"
