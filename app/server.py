@@ -1335,7 +1335,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path.startswith("/web/") and (path.count("/") == 2 or (path.startswith("/web/dist/") and path.count("/") == 3)):
                 # /web/<file>, and /web/dist/<file>: the React pages' bundle (npm run build).
                 f = os.path.join(APP, "web", path[5:])
-                kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}.get(os.path.splitext(f)[1])
+                kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2"}.get(os.path.splitext(f)[1])   # woff2: the bundled fonts
                 self.send_file(f, kind, cache=False) if kind and os.path.isfile(f) else self.send(404, {"error": "not found"})
             elif path == "/api/events":
                 return self.stream_events()
