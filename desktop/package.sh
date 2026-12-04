@@ -75,7 +75,10 @@ SP="$RES/python/lib/python3.12/site-packages"
            "NumPy:$SP/numpy-2.0.2.dist-info/LICENSE.txt" "SciPy:$SP/scipy-1.13.1.dist-info/LICENSE.txt" \
            "Pillow:$SP/pillow-11.2.1.dist-info/licenses/LICENSE" "pip:$(ls "$SP"/pip-*.dist-info/licenses/LICENSE.txt)" \
            "shapemorph:licenses/shapemorph-MIT.txt" \
-           "eztheme:licenses/eztheme-MIT.txt"; do
+           "eztheme:licenses/eztheme-MIT.txt" \
+           "React and React DOM:licenses/react-MIT.txt" \
+           "Inter (SIL Open Font License 1.1):licenses/inter-OFL.txt" \
+           "Newsreader (SIL Open Font License 1.1):licenses/newsreader-OFL.txt"; do
     printf '\n\n========== %s ==========\n\n' "${l%%:*}"; cat "${l#*:}"
   done
 } > "$RES/NOTICES.txt"

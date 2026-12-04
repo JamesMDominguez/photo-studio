@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => ({
     plugins: [react()],
     publicDir: false,
+    base: './',   // assets (the fonts) are found beside react.css, not at the site root
     build: {
         outDir: 'app/web/dist',
         emptyOutDir: true,
@@ -18,7 +19,8 @@ export default defineConfig(({ mode }) => ({
             input: 'app/web/react/main.jsx',
             output: {
                 entryFileNames: 'react.js',
-                assetFileNames: 'react[extname]',
+                // The stylesheet keeps its fixed name; the fonts keep theirs (inter-*.woff2, …).
+                assetFileNames: (a) => ((a.names?.[0] || a.name || '').endsWith('.css') ? 'react[extname]' : '[name][extname]'),
                 inlineDynamicImports: true,
             },
         },

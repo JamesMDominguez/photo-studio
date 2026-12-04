@@ -944,8 +944,6 @@ function showPage(id) {
   currentPage = id;
   if (id !== "clients") $("nav-back").hidden = true;   // the editor has its own; the Clients page sets it (setBack)
   for (const sec of document.querySelectorAll(".page")) sec.hidden = sec.id !== `page-${id}`;
-  for (const b of document.querySelectorAll(".rail button")) b.setAttribute("aria-current", b.dataset.page === (id === "review" ? "clients" : id) ? "page" : "false");
-  placeRailTab();
   store.set("page", id);
   history.replaceState(null, "", `#${id}`);
   document.body.classList.toggle("editing", id === "review");
@@ -954,35 +952,32 @@ function showPage(id) {
   dispatchEvent(new CustomEvent("ps:page", { detail: { id } }));   // React pages (web/react) load when shown
   if (id === "clients") return window.photoStudio.pages?.clients?.show();   // React (web/react/clients)
 }
-for (const b of document.querySelectorAll(".rail button")) b.onclick = () => showPage(b.dataset.page);
-// The open tab's shape slides to the tab you pick (placed without moving at first).
-const railTab = document.createElement("span");
-railTab.className = "rail-tab still"; railTab.setAttribute("aria-hidden", "true");
-document.querySelector(".rail").prepend(railTab);
-function placeRailTab() {
-  const b = document.querySelector('.rail button[aria-current="page"]');
-  if (!b) return;
-  railTab.style.transform = `translateY(${b.offsetTop}px)`;
-  railTab.style.height = `${b.offsetHeight}px`;
-  if (railTab.classList.contains("still")) requestAnimationFrame(() => requestAnimationFrame(() => railTab.classList.remove("still")));
-}
-addEventListener("resize", () => { railTab.classList.add("still"); placeRailTab(); });
+// The rail is React (web/react/AppRail.jsx, the kit's NavRail): it calls
+// showPage through window.photoStudio and follows the ps:page events.
 $("refresh").onclick = () => location.reload();
 // Appearance: Light → Dark → Match Mac (follows the Mac's light/dark setting).
-const THEMES = {
-  light: ["Light", `<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`],
-  dark: ["Dark", `<svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>`],
-  auto: ["Match Mac", `<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>`],
-};
+// The colours are the kit's ezInputs theme, picked by data-eztheme; the icons
+// are the kit's, drawn by the React bundle (web/react/main.jsx) into
+// window.photoStudio.barIcons, so these buttons are blank until it loads.
+const THEMES = { light: "Light", dark: "Dark", auto: "Match Mac" };
+const darkMac = matchMedia("(prefers-color-scheme: dark)");
+function setEzTheme() {
+  const t = document.documentElement.dataset.theme;
+  document.documentElement.dataset.eztheme = t === "dark" || (t === "auto" && darkMac.matches) ? "dark" : "light";
+}
+darkMac.addEventListener("change", setEzTheme);
+const barIcon = k => window.photoStudio?.barIcons?.[k] || "";
 function showTheme() {
   const now = document.documentElement.dataset.theme || "light";
   window.webkit?.messageHandlers?.theme?.postMessage(now);   // the Mac app colours its window and start screen to match
   const order = Object.keys(THEMES), next = order[(order.indexOf(now) + 1) % order.length];
   const b = $("theme-btn");
-  b.innerHTML = THEMES[now][1];
-  b.title = `Appearance: ${THEMES[now][0]} (click for ${THEMES[next][0]})`;
+  setEzTheme();
+  b.innerHTML = barIcon(now);
+  $("refresh").innerHTML = barIcon("refresh");
+  b.title = `Appearance: ${THEMES[now]} (click for ${THEMES[next]})`;
   b.setAttribute("aria-label", b.title);
-  b.onclick = () => { setTheme(next); toast(`Appearance: ${THEMES[next][0]}`); };
+  b.onclick = () => { setTheme(next); toast(`Appearance: ${THEMES[next]}`); };
   dispatchEvent(new CustomEvent("ps:theme", { detail: { theme: now } }));   // the Settings page (React) shows it too
 }
 function setTheme(t) {
@@ -1021,6 +1016,10 @@ window.photoStudio = {
     back.onclick = spec.onClick;
   },
   clientsChanged: c => setClients(c),
+  // The rail (React) shows pages through here; the bundle redraws the bar's icons once it has them.
+  showPage: id => showPage(id),
+  currentPage: () => currentPage,
+  redrawBar: () => showTheme(),
   // A person was named on the Clients page: the editor's People tab shows it too.
   peopleSaved(client, data) { if (client === homeData.current) { people = data; renderPeopleList(); renderWho(); } },
 };

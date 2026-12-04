@@ -8,6 +8,9 @@
   // Appearance before anything draws (no flash): light unless you chose Dark or Match Mac.
   try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; }
   catch (e) { document.documentElement.dataset.theme = "light"; }
+  // ezInputs' Light or Dark (the kit's theme) to go with it; Match Mac follows the Mac.
+  var t = document.documentElement.dataset.theme;
+  document.documentElement.dataset.eztheme = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
 </script>
 <link rel="stylesheet" href="/web/eztheme-studio.css">
 <link rel="stylesheet" href="/web/dist/react.css">
@@ -50,15 +53,10 @@
     </div>
   </div>
   <button class="icon-btn" id="theme-btn"></button>
-  <button class="icon-btn" id="refresh" title="Refresh" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8c2.24 0 4.38.89 6 2.44L20 8.5"/><path d="M20 4v4.5h-4.5"/></svg></button>
+  <button class="icon-btn" id="refresh" title="Refresh" aria-label="Refresh"></button>
 </header>
 
-<nav class="rail" aria-label="Sections">
-  <button data-page="clients" aria-current="page">
-    <svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Clients</button>
-  <button data-page="settings">
-    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
-</nav>
+<div class="rail-host" id="rail"></div>
 
 <main class="sheet">
   <!-- Review (the editor) -->
